@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Project ETERNAL — Personal Intelligence</title>
-<meta name="description" content="A local-first personal research, memory, skills and Puzzle 71 intelligence workspace.">
+<meta name="description" content="ETERNAL — an evidence-led personal research and intelligence workspace.">
 <style>
 :root{--bg:#0b0d12;--panel:#121620;--panel2:#171d29;--line:#252d3c;--muted:#8b96aa;--text:#edf1f7;--accent:#9d8cff;--accent2:#6de0bb;--warn:#f3c969;--danger:#ff7f8b;--blue:#79b8ff;--shadow:0 18px 50px #0005}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -63,6 +63,65 @@ textarea{resize:vertical;min-height:92px}.composefoot{display:flex;justify-conte
 .footer{padding:20px 26px;color:#667187;font-size:10px;text-align:center;border-top:1px solid var(--line);margin-top:auto}
 @media(max-width:1050px){.metrics{grid-template-columns:repeat(3,1fr)}.chatlayout{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
 @media(max-width:700px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:8;padding:9px 10px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:2px 5px 8px;border-bottom:0}.brandmark{width:30px;height:30px}.sidebar .newchat,.navlabel,.sidebottom{display:none}nav{display:flex;overflow:auto;gap:3px}nav button{white-space:nowrap;padding:8px 9px;font-size:11px}.topbar{height:54px;padding:0 14px}.content{padding:18px 13px}.hero{display:block}.hero-actions{margin-top:14px}.metrics{grid-template-columns:repeat(2,1fr)}.metric:last-child{grid-column:span 2}.formgrid{grid-template-columns:1fr}.chatpanel{min-height:550px}}
+
+/* ETERNAL Studio visual system — familiar conversational layout, distinct identity */
+:root{--bg:#101114;--panel:#181a20;--panel2:#20232b;--line:#2b2e38;--muted:#a0a4b0;--text:#f1f1f4;--accent:#a99cff;--accent2:#84e0c3;--shadow:0 14px 38px #0004}
+body{background:radial-gradient(ellipse at 52% -18%,#29233d 0,transparent 44%),var(--bg);color:var(--text)}
+.sidebar{background:#15161b;border-color:#282a32;padding:22px 15px}
+.brandmark{width:39px;height:39px;border-radius:14px;box-shadow:0 0 28px #a99cff2e}
+.brand strong{font-size:14px;letter-spacing:.16em}
+.newchat{border-radius:13px;background:#20222a;border-color:#393b46;transition:.18s}
+.newchat:hover,.btn:hover{transform:translateY(-1px);filter:brightness(1.12)}
+nav button{padding:11px 12px;border-radius:11px;font-size:13px}
+nav button.active{background:#292633;color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
+.topbar{background:#101114eF;border-color:#292b34;padding:0 30px}
+.pill{border-radius:999px;background:#1a1c22}
+.content{width:min(1500px,100%);padding:30px}
+.metric,.card{background:linear-gradient(150deg,#1b1d24,#16181e);border-color:#2b2d37;border-radius:17px;box-shadow:0 10px 34px #0002}
+.metric{padding:18px}.metric .value{font-size:28px}
+.card{padding:20px}
+.btn{border-radius:11px;padding:10px 15px;transition:transform .18s,filter .18s}
+.btn.primary{background:linear-gradient(135deg,#b3a6ff,#9584f3);border:0;color:#17151f}
+.btn.green{background:#18382f;border-color:#2b6b59}
+textarea,input,select{background:#12141a;border-color:#373a46;border-radius:11px;padding:12px}
+textarea:focus,input:focus,select:focus{border-color:#ad9cff;box-shadow:0 0 0 3px #a99cff20}
+.section.active{animation:eternalFade .22s ease}
+@keyframes eternalFade{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+.chat-shell{max-width:1180px;margin:0 auto;min-height:calc(100vh - 130px);display:flex;flex-direction:column}
+.chat-heading{text-align:center;padding:35px 16px 20px}
+.chat-heading h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.045em;margin:8px 0 10px}
+.chat-heading p{color:var(--muted);font-size:14px;margin:0 auto;max-width:650px}
+.chatlayout{grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:stretch}
+.chatpanel{min-height:calc(100vh - 285px);max-height:none}
+.chatmessages{max-height:none;min-height:360px;padding:18px 8px;scroll-behavior:smooth}
+.msg{max-width:92%;border-radius:18px;padding:15px 17px;font-size:14px;line-height:1.65}
+.msg.user{background:#292633;border-color:#454052}
+.msg.assistant{background:#1b1e25;border-color:#30333e}
+.msg .role{font-size:10px;margin-bottom:7px}
+.compose{background:#22242c;border:1px solid #3b3e49;border-radius:22px;padding:13px 14px;box-shadow:0 12px 32px #0004}
+.compose textarea{border:0;background:transparent;min-height:74px;max-height:220px;padding:8px 9px;box-shadow:none;font-size:14px}
+.compose textarea:focus{border:0;box-shadow:none}
+.compose-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.compose-actions{display:flex;align-items:center;gap:9px}
+.attach-button{display:inline-flex;align-items:center;gap:7px;border:1px solid #444753;border-radius:999px;padding:8px 12px;color:#d8d8e1;font-size:12px;cursor:pointer;background:#2b2d36}
+.attach-button:hover{background:#373947}
+.attach-button input{display:none}
+.attachment-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 2px 10px}
+.attachment-chip{display:flex;align-items:center;gap:8px;background:#302d3e;border:1px solid #504a66;border-radius:12px;padding:8px 10px;max-width:100%;font-size:11px;color:#e9e3ff}
+.attachment-chip button{border:0;background:transparent;color:#bcb4d4;font-size:17px;line-height:1;padding:0 2px}
+.file-hint{font-size:10px;color:#a5a7b2;padding:4px 4px 0}
+.chat-side .cardhead{margin-bottom:10px}
+.chat-side .promptbox{background:#111318;border-radius:13px}
+.chat-side .prompttext{max-height:330px;font-size:10px}
+.chat-side .bridge-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chat-side .bridge-actions .btn{margin:0!important}
+.chat-side textarea{min-height:120px}
+.chat-empty{max-width:540px;margin:45px auto;text-align:center;color:#a8a9b4}
+.chat-empty .spark{font-size:27px;color:#b4a7ff;margin-bottom:12px}
+.footer{border-color:#292b34}
+@media(max-width:1050px){.chatlayout{grid-template-columns:1fr}.chatpanel{min-height:570px}.chat-side{order:2}}
+@media(max-width:700px){.content{padding:16px 12px}.chat-heading{padding:24px 6px 14px}.chat-heading h1{font-size:28px}.chatmessages{padding:12px 2px}.msg{max-width:97%}.compose{border-radius:18px;padding:10px}.chatpanel{min-height:560px}}
+
 </style>
 </head>
 <body>
@@ -88,7 +147,7 @@ textarea{resize:vertical;min-height:92px}.composefoot{display:flex;justify-conte
   <div class="sidebottom"><strong>LOCAL-FIRST CONTROLLER</strong><span id="sideStatus">Waiting for local engine…</span><br><br>Research is retained as evidence, not silently promoted to fact.</div>
 </aside>
 <main class="main">
-  <header class="topbar"><div class="page-title" id="pageTitle">Overview</div><div class="topright"><span class="pill"><span class="dot" id="statusDot"></span><span id="connectionLabel">Connecting…</span></span><span class="pill">v0.3 local runtime</span></div></header>
+  <header class="topbar"><div class="page-title" id="pageTitle">Overview</div><div class="topright"><span class="pill"><span class="dot" id="statusDot"></span><span id="connectionLabel">Connecting…</span></span><span class="pill">v0.4 local runtime</span></div></header>
   <div class="content">
     <section class="section active" id="view-overview">
       <div class="hero">
@@ -117,25 +176,52 @@ textarea{resize:vertical;min-height:92px}.composefoot{display:flex;justify-conte
     </section>
 
     <section class="section" id="view-chat">
-      <div class="hero"><div><div class="eyebrow">Reasoning interface</div><h1>Intelligence workspace</h1><p class="sub">Describe a problem. ETERNAL builds a multi-angle plan and a structured GPT-6 prompt, then retains the exchange in its local memory.</p></div></div>
-      <div class="chatlayout">
-        <div class="card chatpanel">
-          <div class="cardhead"><h2>Conversation</h2><span class="tag" id="chatTag">New session</span></div>
-          <div class="chatmessages" id="messages"><div class="empty">Start with a problem, hypothesis, question or commercial opportunity.</div></div>
-          <div class="compose"><textarea id="chatInput" placeholder="What should we investigate or build? Describe the problem and what success looks like…"></textarea>
-            <div class="composefoot"><span class="tiny muted">Local conversation history · GPT-6 prompt bridge</span><button class="btn primary" onclick="sendChat()">Prepare reasoning prompt ↗</button></div>
-          </div>
+      <div class="chat-shell">
+        <div class="chat-heading">
+          <div class="eyebrow">ETERNAL INTELLIGENCE STUDIO</div>
+          <h1>What should we figure out?</h1>
+          <p>A research partner that studies the problem, checks evidence, tests assumptions and remembers what has genuinely been learned.</p>
         </div>
-        <div class="card">
-          <div class="cardhead"><h2>GPT-6 bridge</h2><span class="tag warn">No API key</span></div>
-          <p class="tiny muted">The local engine cannot access GPT-6 weights directly. Copy the prepared prompt into your signed-in ChatGPT session.</p>
-          <div class="promptbox"><div class="prompttext" id="promptText">Your structured reasoning prompt will appear here.</div></div>
-          <div class="hero-actions" style="margin-top:10px"><button class="btn primary" id="copyPrompt" onclick="copyPrompt()" disabled>Copy prompt</button><button class="btn" onclick="window.open('https://chatgpt.com/','_blank','noopener')">Open ChatGPT ↗</button></div>
-          <div class="divider"></div>
-          <label class="tiny muted" for="gptReply">Paste GPT-6's answer here to save it in ETERNAL:</label>
-          <textarea id="gptReply" placeholder="Paste the response from ChatGPT…" style="min-height:130px;margin-top:6px"></textarea>
-          <button class="btn green" style="margin-top:8px;width:100%" onclick="importReply()">Save response to memory</button>
-          <p class="tiny muted" id="bridgeStatus" style="margin-top:8px">No response imported yet.</p>
+        <div class="chatlayout">
+          <div class="card chatpanel">
+            <div class="cardhead"><h2>Conversation</h2><span class="tag" id="chatTag">New session</span></div>
+            <div class="chatmessages" id="messages"><div class="chat-empty"><div class="spark">✳</div><strong>Start with a question, document or idea.</strong><p class="tiny muted">You can attach research papers, notes, datasets, code files and images below.</p></div></div>
+            <div class="compose">
+              <div class="attachment-chips" id="attachmentChips"></div>
+              <textarea id="chatInput" placeholder="Message ETERNAL. Explain the goal, context and what a successful result looks like…"></textarea>
+              <div class="compose-tools">
+                <div class="compose-actions">
+                  <label class="attach-button" title="Attach local files">＋ Add files<input id="attachmentInput" type="file" multiple accept=".txt,.md,.csv,.tsv,.json,.yaml,.yml,.xml,.html,.htm,.css,.js,.py,.sql,.log,.pdf,.docx,.png,.jpg,.jpeg,.webp,.gif"></label>
+                  <span class="tiny muted">Up to 6 files · 5 MB each</span>
+                </div>
+                <button class="btn primary" id="sendChatButton" onclick="sendChat()">Prepare research ↗</button>
+              </div>
+              <div class="file-hint" id="attachmentStatus">Files stay on this computer. Text and document content is extracted locally where supported.</div>
+            </div>
+          </div>
+          <aside class="chat-side">
+            <div class="card">
+              <div class="cardhead"><h2>Research package</h2><span class="tag warn">Model bridge</span></div>
+              <p class="tiny muted">ETERNAL first prepares a structured research brief. You can review it before submitting it to the model you selected in ChatGPT.</p>
+              <div class="promptbox"><div class="prompttext" id="promptText">Your structured research brief will appear here.</div></div>
+              <div class="bridge-actions" style="margin-top:10px">
+                <button class="btn primary" id="copyPrompt" onclick="copyPrompt()" disabled>Copy brief</button>
+                <button class="btn" onclick="window.open('https://chatgpt.com/','_blank','noopener')">Open ChatGPT ↗</button>
+              </div>
+              <div class="divider"></div>
+              <label class="tiny muted" for="gptReply">Paste the model's answer here to retain it:</label>
+              <textarea id="gptReply" placeholder="Paste the answer from ChatGPT…"></textarea>
+              <button class="btn green" style="margin-top:9px;width:100%" onclick="importReply()">Save response to ETERNAL</button>
+              <p class="tiny muted" id="bridgeStatus" style="margin-top:9px">No response imported yet.</p>
+            </div>
+            <div class="card">
+              <div class="cardhead"><h2>How ETERNAL works</h2></div>
+              <div class="row"><div><div class="rowtitle">1. Understand</div><div class="rowdesc">Clarify the task and source material.</div></div><span class="tag">Research</span></div>
+              <div class="row"><div><div class="rowtitle">2. Challenge</div><div class="rowdesc">Seek counter-evidence and weaknesses.</div></div><span class="tag">Review</span></div>
+              <div class="row"><div><div class="rowtitle">3. Practise</div><div class="rowdesc">Test capability against measurable criteria.</div></div><span class="tag">Benchmark</span></div>
+              <div class="row"><div><div class="rowtitle">4. Retain</div><div class="rowdesc">Save results with provenance and limitations.</div></div><span class="tag good">Memory</span></div>
+            </div>
+          </aside>
         </div>
       </div>
     </section>
@@ -391,7 +477,7 @@ textarea{resize:vertical;min-height:92px}.composefoot{display:flex;justify-conte
 </main>
 </div>
 <script>
-let connected=false, statusData=null, dataSet=null, currentChat=null, currentPromptId=null, currentPrompt="", currentPromptKind="chat", currentSourceId=null;
+let connected=false, statusData=null, dataSet=null, currentChat=null, currentPromptId=null, currentPrompt="", currentPromptKind="chat", currentSourceId=null, currentAttachments=[];
 const $=id=>document.getElementById(id);
 const viewNames={overview:"Overview",chat:"Intelligence chat",learning:"Learning & research",skills:"Skill library",mastery:"Mastery & readiness gates",visual:"Visual research studio",computer:"Computer & browser lab",experiments:"Experiments",p71:"Puzzle #71 lab",memory:"Memory vault",activity:"Activity log",settings:"System & settings"};
 function showView(name){document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));$("view-"+name).classList.add("active");document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));$("pageTitle").textContent=viewNames[name]||name;window.scrollTo(0,0);}
@@ -507,8 +593,13 @@ async function openMetCollection(){
  $("catalogQuery").value=query;$("catalogProvider").value="met";showView("learning");await searchResearchCatalogue("met");
 }
 async function launchEternalBrowser(){
- try{const r=await api("/api/browser/launch",{});alert(r.note||"ETERNAL browser launched.");await loadBrowserTabs();}
- catch(e){alert(e.message);}
+ try{
+  await api("/api/browser/launch",{});
+  const opened=await api("/api/browser/open",{url:"https://chatgpt.com/"});
+  await loadBrowserTabs();
+  $("browserPage").textContent="ChatGPT opened in ETERNAL's separate Edge profile.\n\nSign in manually. Then choose your model from the model selector in the message composer before sending anything. Model availability depends on your account.";
+  alert("ETERNAL's dedicated browser is open at ChatGPT.\n\n1. Sign in yourself.\n2. Open the model selector in the message composer.\n3. Choose the strongest reasoning option available to your account.\n4. Return to ETERNAL only after you have selected it.");
+ }catch(e){alert(e.message);}
 }
 async function openBrowserUrl(url){
  try{const target=url||$("browserUrl").value.trim();if(!target)throw new Error("Enter a URL.");const r=await api("/api/browser/open",{url:target});$("browserUrl").value=r.url;await loadBrowserTabs();$("browserPage").textContent=r.title+"\n"+r.url+"\nHTTP "+r.http_status;}
@@ -622,8 +713,46 @@ function renderVisualAssets(items){
  $("visualAssets").innerHTML=items.map(x=>'<div class="item"><h3>'+esc(x.title)+'</h3><img src="/api/visual-assets/'+x.id+'/image" alt="'+esc(x.alt_text||"Generated visual capture")+'" loading="lazy" style="width:100%;max-height:420px;object-fit:contain;background:#080b10;border-radius:10px;margin:8px 0"><p class="tiny muted">'+esc(x.capture_type)+' · '+esc(x.width)+'×'+esc(x.height)+' · '+esc(x.created_at)+'</p><p class="tiny muted">SHA-256: '+esc(x.sha256)+'</p><a class="tiny" style="color:#9cbbff" href="/api/visual-assets/'+x.id+'/image" target="_blank" rel="noopener">Open image ↗</a></div>').join("");
 }
 function addMessage(role,text){const wrap=$("messages");if(wrap.querySelector(".empty"))wrap.innerHTML="";const d=document.createElement("div");d.className="msg "+(role==="user"?"user":"assistant");d.innerHTML='<div class="role">'+(role==="user"?"You":"ETERNAL / prompt bridge")+'</div>'+esc(text);wrap.appendChild(d);wrap.scrollTop=wrap.scrollHeight;}
-async function sendChat(){const text=$("chatInput").value.trim();if(!text)return;if(!connected){alert("Start the local engine first. The GitHub Pages site is a static preview.");return;}try{addMessage("user",text);$("chatInput").value="";const r=await api("/api/chat",{message:text,chat_id:currentChat});currentChat=r.chat_id;currentPrompt=r.prompt;currentPromptId=r.prompt_id;currentPromptKind="chat";currentSourceId=null;$("chatTag").textContent="Session "+currentChat;$("promptText").textContent=currentPrompt;$("copyPrompt").disabled=false;$("bridgeStatus").textContent="Prompt "+currentPromptId+" is ready. Copy it to ChatGPT.";addMessage("assistant","I have prepared a structured GPT-6 prompt with a multi-angle plan, evidence requirements, adversarial checks and a next-experiment request. I have not called GPT-6 automatically.");}catch(e){alert(e.message);}}
-function newChat(){currentChat=null;currentPromptId=null;currentPrompt="";currentPromptKind="chat";currentSourceId=null;$("chatTag").textContent="New session";$("messages").innerHTML='<div class="empty">Start with a problem, hypothesis, question or commercial opportunity.</div>';$("promptText").textContent="Your structured reasoning prompt will appear here.";$("copyPrompt").disabled=true;$("gptReply").value="";showView("chat");}
+function formatBytes(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";}
+function renderAttachmentChips(){
+ const wrap=$("attachmentChips");if(!wrap)return;
+ wrap.innerHTML=currentAttachments.map((a,i)=>'<div class="attachment-chip"><span>▧</span><span>'+esc(a.original_name)+' · '+formatBytes(a.size_bytes)+'</span><button aria-label="Remove attachment" onclick="removeAttachment('+i+')">×</button></div>').join("");
+}
+function removeAttachment(i){currentAttachments.splice(i,1);renderAttachmentChips();}
+async function uploadSelectedFiles(event){
+ const files=Array.from(event.target.files||[]);event.target.value="";
+ if(files.length+currentAttachments.length>6){alert("A conversation can include up to 6 attachments.");return;}
+ for(const file of files){
+  if(file.size>5*1024*1024){alert(file.name+" is larger than the 5 MB per-file limit.");continue;}
+  try{
+   $("attachmentStatus").textContent="Uploading "+file.name+" to this computer…";
+   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Could not read "+file.name));reader.readAsDataURL(file);});
+   const encoded=String(dataUrl).split(",")[1]||"";
+   const r=await api("/api/attachments/upload",{filename:file.name,mime_type:file.type||"application/octet-stream",content_base64:encoded});
+   currentAttachments.push(r.attachment);renderAttachmentChips();
+   $("attachmentStatus").textContent=file.name+" added · "+r.attachment.extraction_status+" · "+r.attachment.extracted_chars+" text characters extracted.";
+  }catch(err){$("attachmentStatus").textContent="Upload failed: "+err.message;alert(err.message);}
+ }
+}
+$("attachmentInput")?.addEventListener("change",uploadSelectedFiles);
+async function sendChat(){
+ const text=$("chatInput").value.trim();
+ if(!text&&!currentAttachments.length)return;
+ if(!connected){alert("Start the local engine first. The GitHub Pages site is a static preview.");return;}
+ const message=text||"Please inspect the attached file(s), identify their purpose and content, summarize accurately, and list uncertainties or next steps.";
+ const ids=currentAttachments.map(x=>x.id);
+ try{
+  addMessage("user",message+(currentAttachments.length?"\\n\\nAttachments: "+currentAttachments.map(x=>x.original_name).join(", "):""));
+  $("chatInput").value="";
+  const r=await api("/api/chat",{message,chat_id:currentChat,attachment_ids:ids});
+  currentChat=r.chat_id;currentPrompt=r.prompt;currentPromptId=r.prompt_id;currentPromptKind="chat";currentSourceId=null;
+  $("chatTag").textContent="Session "+currentChat;$("promptText").textContent=currentPrompt;$("copyPrompt").disabled=false;
+  $("bridgeStatus").textContent="Research brief "+currentPromptId+" is ready. Review it before submitting.";
+  addMessage("assistant","I have prepared a source-aware research brief. Text from supported documents is included for analysis. Images are securely stored here but still need to be uploaded to the signed-in multimodal ChatGPT session for visual interpretation. No model call has been made yet.");
+  currentAttachments=[];renderAttachmentChips();$("attachmentStatus").textContent="Attachments linked to this conversation and retained in the local ETERNAL vault.";
+ }catch(e){alert(e.message);}
+}
+function newChat(){currentChat=null;currentPromptId=null;currentPrompt="";currentPromptKind="chat";currentSourceId=null;currentAttachments=[];renderAttachmentChips();$("chatTag").textContent="New session";$("messages").innerHTML='<div class="empty">Start with a problem, hypothesis, question or commercial opportunity.</div>';$("promptText").textContent="Your structured reasoning prompt will appear here.";$("copyPrompt").disabled=true;$("gptReply").value="";showView("chat");}
 async function copyPrompt(){if(!currentPrompt)return;await navigator.clipboard.writeText(currentPrompt);if(currentPromptId)api("/api/prompts/mark-used",{id:currentPromptId}).catch(()=>{});$("bridgeStatus").textContent="Prompt copied. Open ChatGPT, paste it, then return and paste the answer below.";}
 async function importReply(){if(!currentChat){alert("Start a conversation first.");return;}const response=$("gptReply").value.trim();if(!response){alert("Paste the GPT-6 response first.");return;}try{await api("/api/import-response",{chat_id:currentChat,response});let note="Response saved to local chat history.";if(currentPromptId&&["source_comprehension","browser_comprehension","mastery_plan","visual_research","research"].includes(currentPromptKind)){const stored=await api("/api/prompts/import-analysis",{prompt_id:currentPromptId,response,source_id:currentSourceId||0});note+=" Provisional knowledge note #"+stored.knowledge_id+" created; it is not marked verified.";}addMessage("assistant",response);$("gptReply").value="";$("bridgeStatus").textContent=note;await loadAll();}catch(e){alert(e.message);}}
 async function openSourceInEternal(sourceId){
