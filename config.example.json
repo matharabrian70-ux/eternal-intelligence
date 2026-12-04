@@ -6,5 +6,7 @@
   "max_feed_bytes": 1500000,
   "archive_dir": "C:/Users/<WINDOWS_USER>/OneDrive/ETERNAL_MEMORY",
   "archive_interval_hours": 6,
-  "start_worker": true
+  "start_worker": true,
+  "max_auto_prompt_runs_per_day": 3,
+  "auto_research_timeout_seconds": 120
 }
