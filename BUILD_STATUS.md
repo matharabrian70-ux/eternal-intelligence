@@ -1,7 +1,7 @@
 # Project ETERNAL — Build and Verification Status
 
 Date: 4 December 2026
-Release: 0.3.0
+Release: 0.4.0
 
 ## Implemented
 
@@ -19,16 +19,18 @@ Release: 0.3.0
 - Dedicated Microsoft Edge browser profile using Playwright on a single worker thread.
 - Visible ChatGPT prompt submission and response capture, using the signed-in user webpage rather than OpenAI API calls.
 - Optional background ChatGPT research autopilot, OFF by default, maximum 3 prompts/day.
-- Dashboard for chat, research, curriculum, mastery, visual research, local computer/browser, Puzzle #71, memory and activity.
+- Redesigned ETERNAL Intelligence Studio dashboard with a ChatGPT-familiar conversational layout and updated visual system.
+- Local file attachments in chat: up to 6 files, 5 MB each; SHA-256 integrity records; TXT/Markdown/data/code extraction; DOCX XML extraction; PDF extraction via pypdf; common image formats stored for later visual review.
+- Dashboard for chat, file attachments, research, curriculum, mastery, visual research, local computer/browser, Puzzle #71, memory and activity.
 - User-level logon task Project ETERNAL Personal Intelligence, Limited privileges.
 - Previous AdonisAgent folder and four Adonis scheduled tasks removed only after a verified backup; archive retained locally.
 
 ## Verification results
 
 - Full Python compilation: passed.
-- Unit tests: 32 passed.
+- Unit tests: 37 passed, 5 subtests passed.
 - Dashboard JavaScript syntax check with Node: passed.
-- Live local health and status endpoints: passed, both report version 0.3.0.
+- Live local health and status endpoints: passed, both report version 0.4.0.
 - Curriculum API: 26 domains, 284 modules.
 - Database: 289 competency records; 5 are started. One narrowly scoped Competent record exists for the ETERNAL project test suite; no skill is marked Expert Verified.
 - Mastery evidence validation: accepted the local ETERNAL test artifact and rejected fabricated expert claims, invalid paths, mismatched skill/benchmark evidence and owner self-review.
@@ -37,7 +39,9 @@ Release: 0.3.0
 - Browser route integration: the dedicated Edge profile opened The Met Collection with HTTP 200 after request interception was enabled, extracted visible page text, and closed cleanly.
 - Catalogue APIs: tested OpenAlex, Europe PMC, Commons, The Met and ChecklistBank; each returned source records for sample queries.
 - Browser control: dedicated Edge profile opened The Met Collection with HTTP 200 and read visible page text. Private-network URL checks have unit coverage and are applied to redirects/subresources. Public video caption parser has unit coverage.
+- Upload smoke test: uploaded a text file through the dashboard API, verified local extraction, confirmed extracted text was injected into the prepared research prompt as untrusted source material, fetched the stored file and cleaned the temporary test records.
 - Browser image capture code: implemented, but not yet tested with a signed-in image-generation response.
+- Uploaded image files are retained locally but are not visually interpreted by ETERNAL itself; they must also be attached to the signed-in multimodal model for image analysis. Scanned PDFs without embedded text require OCR, which is not enabled in this release.
 - Latest local test evidence: data/evidence/project-test-run-20261204T134039Z.json (SHA-256: b6f2afbabf5e1c75506888a50ba065af1c59200b56509ca2bf075ce8fb24a300).
 - Latest local memory archive: C:\\Users\\USER\\OneDrive\\ETERNAL_MEMORY\\ETERNAL_MEMORY_20261204_164048.zip (SHA-256: 2865794A6E4E7CC145FF38265D96702F5850B6E38825A071982799EC078826D2). Local ZIP creation is confirmed; OneDrive cloud upload/sync remains unverified.
 
@@ -80,3 +84,12 @@ The local eternal.py file was found truncated during the continuation. A source 
 3. Obtain a separate reviewer JSON artifact for any skill proposed for Advanced or Expert Verified.
 4. Confirm OneDrive cloud sync and test the registered logon task at next sign-in.
 5. Continue curriculum acquisition one module at a time while holding the 32-prompt queue cap.
+
+## Release 0.4.0 launch notes
+
+- The local server and dashboard are available on http://127.0.0.1:8765.
+- Background discovery worker is configured ON, subject to the resource guard. It does not call ChatGPT unless the owner separately enables browser research autopilot.
+- The ready research queue is at its cap (32); 36 deferred prompts remain preserved. Discovery will hold new curriculum prompts until the queue has room.
+- ChatGPT remains signed out in the dedicated ETERNAL Edge profile. The owner must sign in and select the model manually.
+- The one-file upload smoke test passed. Temporary upload records and the temporary test conversation were removed.
+- Release 0.4.0 adds file attachment and extraction; it does not change the mastery gates or mark any new skill as competent.
