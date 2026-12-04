@@ -28,6 +28,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from cognitive_kernel import COGNITIVE_CHARTER
+
 APP_ROOT = Path(__file__).resolve().parent
 WEB_ROOT = APP_ROOT / "web"
 DATA_DIR = APP_ROOT / "data"
@@ -235,6 +237,8 @@ def research_prompt(topic: dict, sources: list[dict]) -> str:
 Research topic: {topic['name']}
 Research objective: {topic['description']}
 
+{COGNITIVE_CHARTER}
+
 Treat the links below as discovery leads, not automatically reliable facts. Open sources where possible; prefer primary papers, original datasets, official specifications, and creator-authored evidence. Compare publication dates with event dates. Cite every factual claim with a source. Distinguish established facts, plausible hypotheses, speculation, and unknowns.
 
 Deliver:
@@ -317,6 +321,8 @@ def make_gpt_prompt(user_text: str, context: dict) -> str:
         p71 += "\nKnown observation counts in the current project record: 81 solved scalar observations and 96 public-key-only observations. Treat these counts as supplied project context, not proof of a recovery."
     return f"""You are GPT-6 serving as the reasoning engine for Project ETERNAL.
 Act as an original, persistent, evidence-driven research partner. Do not simply produce a list of generic ideas.
+
+{COGNITIVE_CHARTER}
 
 USER OBJECTIVE:
 {user_text}
