@@ -2,3 +2,6 @@
 # Optional native machine inventory and Edge browser-control features:
 psutil>=6.0
 playwright>=1.50
+
+# Optional PDF text extraction for files uploaded to ETERNAL
+pypdf>=5.0
