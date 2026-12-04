@@ -1,62 +1,88 @@
 # Project ETERNAL
 
-**A local-first personal intelligence runtime for research, skill mastery, computer operation and Puzzle #71.**
+**A local-first personal intelligence runtime for research, skill mastery, native computer operation and Bitcoin Puzzle #71.**
 
 ## What it is
 
-ETERNAL is a persistent local control layer around reasoning models. Its code, active SQLite memory, research queue, competency ledger, experiments and dashboard run on the owner's Windows laptop. It uses its own dedicated Microsoft Edge profile for browser tasks. Core Windows operations do not depend on Shellway or another computer-control service.
+ETERNAL is a persistent local control layer around reasoning models. Its code, active SQLite memory, research queue, competency ledger, experiments and dashboard run on the owner's Windows laptop. It uses a dedicated Microsoft Edge profile for browser tasks. Core local Windows operations do not depend on Shellway or another computer-control service.
 
-ETERNAL does not contain GPT-6 weights, does not retrain GPT-6 and does not establish consciousness. GPT-6 collaboration uses the user's signed-in ChatGPT website through a visible browser session, not OpenAI API calls. The owner signs in manually and selects the model. Background browser research is disabled by default and can only be enabled explicitly in the local dashboard.
+ETERNAL does not contain GPT-6 weights, does not retrain GPT-6 and does not establish consciousness. GPT-6 collaboration uses the user's signed-in ChatGPT website through a visible browser session; this is not an OpenAI API integration. The owner signs in manually and selects the model. Background browser research is disabled by default and requires explicit opt-in.
 
-## Quality-before-execution standard
+## Quality before execution
 
-ETERNAL must research a task, map prerequisites, create practice work and define a benchmark before it treats a skill as acquired. A skill can be marked Competent only with a named benchmark, a passing repeatable test, evidence and defined scope. Advanced and Expert Verified require independent review; Expert Verified also requires known limitations. The level is scoped to the benchmark, not a claim of universal mastery.
+ETERNAL must first decompose a task into skills, prerequisites, risks and measurable success criteria. It researches sources, prepares practice tasks, evaluates competing methods, defines a benchmark and records evidence before it claims competence.
+
+Competency levels are scoped to the precise task and benchmark:
+- **Researching** and **Practicing** are learning states, not permission to act.
+- **Competent** requires a named benchmark, repeatable passing test, a recognized local JSON evidence artifact and defined scope.
+- **Advanced** requires at least two distinct passing artifacts and a separate independent-review JSON artifact.
+- **Expert Verified** requires at least three distinct passing artifacts, independent review and documented limitations.
+
+An independent-review JSON must reference at least one exact benchmark SHA-256, identify a separate reviewer, provide an attestation and substantive notes, and record a passing/approved outcome. ETERNAL records these claims and their evidence hashes; it cannot cryptographically prove the real-world identity of a reviewer. Self-review is rejected.
 
 The task-readiness gate uses:
 - Low risk: Competent.
 - Medium risk: Advanced.
-- High risk: Expert Verified plus explicit human approval.
+- High risk: Expert Verified plus fresh human approval.
 - Critical risk: blocked from autonomous execution.
 
-Untrained skills can be researched and practiced in isolated, reversible workspaces. External actions such as sending, publishing, purchasing, account changes or deletion require explicit authorization.
+The readiness gate re-hashes evidence files before use and downgrades a competency when artifacts are missing, altered or invalid. External effects such as sending, publishing, purchasing, account changes or deletion require explicit approval even when a skill has passed its benchmark. Tasks without mapped required skills are blocked.
 
 ## Learning coverage
 
-The seeded curriculum contains 26 domains and 284 foundational modules spanning reasoning, mathematics, cryptography, computer science, software engineering, Windows systems, internet research, AI/ML, visual design, psychology, human biology, molecular biology, medicine/oncology, microbiology, Animalia, Plantae, fungi, ecology/evolution, chemistry/physics, engineering, economics, entrepreneurship, law/ethics, history/culture and communication.
+The curriculum contains 26 domains and 284 foundational modules spanning reasoning, mathematics, cryptography, computer science, software engineering, Windows systems, internet research, AI/ML, data science, visual arts, psychology, human biology, molecular biology, medicine/oncology, microbiology (bacteria, archaea, fungi and viruses), Animalia, Plantae, fungi, ecology/evolution, chemistry/physics, engineering, economics, entrepreneurship, law/ethics, history/culture and communication.
 
-The curriculum is a roadmap, not preloaded knowledge. Research is tracked as discovered, fetched, analyzed, proposed, tested and verified. Article retrieval does not count as comprehension; model-generated analysis remains provisional until independently checked.
+The curriculum is a roadmap, not preloaded knowledge. Its background discovery cycle rotates through one module per cycle and creates source-linked analysis prompts. Retrieval of an article, abstract or metadata record is not comprehension and never counts as mastery. Model-generated analysis is stored as provisional knowledge until independently checked.
 
-## Visual research
+## Research catalogue and source comprehension
 
-Before image generation, the visual workflow asks for a clear brief, studies human-made references from museum/library/public-domain or openly licensed collections, records provenance and rights, compares distinct visual directions, then generates and critiques against composition, hierarchy, craft, anatomy, perspective, color, accessibility and intended emotional effect. It aims to study principles, not copy a specific artist's composition or living artist's signature style.
+The local catalogue uses public structured APIs:
+- OpenAlex for scholarly works.
+- Europe PMC for biomedical literature and open-access metadata.
+- Crossref for DOI and publication metadata.
+- Wikimedia Commons for image metadata, creator and license information.
+- The Metropolitan Museum of Art collection API for collection objects and image records.
+- ChecklistBank / Catalogue of Life for taxonomic name usages and classification.
 
-## Health and psychology boundaries
+Records are stored in ETERNAL's source ledger and paired with provider-aware analysis prompts. Abstract-level review is distinguished from full-text review. The visible browser can be used to inspect a publisher page when the full text is accessible. Direct page reading checks robots.txt, uses conservative download limits and does not bypass logins or paywalls.
 
-ETERNAL may study medical literature, biological systems, cancer mechanisms, clinical evidence and research design. It must not diagnose, prescribe, recommend an unvalidated treatment or present a speculative cancer cure as safe or effective. Real clinical discoveries require independent replication, appropriate preclinical work, ethics review, clinical trials and regulatory evaluation.
+The RSS worker is a lead-discovery layer, not a full-web crawler. The local research queue is capped at 32 ready prompts. When it is full, new background discovery pauses rather than flooding the owner with unreviewed work. Deferred prompts remain in the database and are not deleted.
 
-Psychology learning must respect individual variation, consent and privacy. Population-level findings do not determine an individual's motives or feelings; psychological techniques must not be used for coercion or exploitation.
+## Video comprehension
+
+When a visible YouTube page exposes a public caption track, ETERNAL can extract the available captions through its dedicated browser profile and include the transcript in a source-comprehension prompt. If captions are unavailable, it records the limitation rather than pretending to have watched or understood the video. It does not download video files or bypass access controls.
+
+## Visual research and image capture
+
+Before image generation, the visual workflow asks for a clear brief, researches human-made references from museums, libraries, public-domain collections or openly licensed archives, records provenance and rights, compares distinct visual directions, and prepares a generation specification. Post-generation review checks composition, hierarchy, anatomy, perspective, light, materials, color, typography, accessibility, cultural context and whether the result meets the emotional and practical brief.
+
+The system aims to study visual principles, not copy an artist's exact composition or a living artist's signature style. When a signed-in ChatGPT session returns a visible image response, the browser bridge can capture large visible image elements into the local visual-asset store. These are rendered browser captures, not guaranteed original-resolution downloads; each stored file is hash-checked before it is displayed.
+
+## Human psychology and medicine
+
+ETERNAL may study psychology, cognitive science, emotional communication, human biology, molecular biology, disease mechanisms, cancer biology, medical literature and research design. It must respect individual variation, consent and privacy; population-level findings do not determine an individual's motives or feelings. Psychological techniques must not be used for coercion or exploitation.
+
+ETERNAL must not diagnose a person, prescribe, recommend an unvalidated treatment or present a speculative cancer cure as safe or effective. Research hypotheses need appropriate laboratory work, independent replication, ethical oversight, clinical trials and regulatory review before any clinical claim.
 
 ## Local installation
 
-Requires Python 3.10+ and Windows PowerShell. Core services use the Python standard library; psutil supports system inventory and playwright supports the dedicated Edge browser.
+Requires Python 3.10+ and Windows PowerShell. Core services use the Python standard library; psutil supports system inventory and Playwright supports the dedicated Edge browser.
 
 1. Open PowerShell in this directory.
 2. Run: powershell -ExecutionPolicy Bypass -File .\Start-ETERNAL.ps1
 3. Open http://127.0.0.1:8765.
 
-For browser control, launch Computer Lab → Launch ETERNAL browser. Sign into ChatGPT manually in that separate Edge profile. Do not enter passwords into ETERNAL.
+For browser control, open **Computer Lab → Launch ETERNAL browser**. Sign into ChatGPT manually in that separate Edge profile. Do not give ETERNAL passwords or one-time codes.
 
-To enable bounded background ChatGPT research, first select the intended model in the visible ChatGPT page, then explicitly enable Research autopilot in Computer Lab. It is capped at 3 prompts per day by default. Results are stored as provisional knowledge, never marked verified automatically. It uses your ChatGPT account and may consume its usage allowance.
+To enable bounded ChatGPT research, select the intended model in the visible ChatGPT page and explicitly enable **Research autopilot** in Computer Lab. It can process no more than three prompts per day by default. The answers remain provisional knowledge and are never automatically promoted to verified facts or skills. It consumes the user's ChatGPT usage allowance. Autopilot is currently disabled because the dedicated browser profile is signed out.
 
 ## Windows login
 
-After verifying the local app, run:
+The user-level startup task **Project ETERNAL Personal Intelligence** is registered for the current Windows user. It runs with limited privileges, not as Administrator. Remove it with:
 
-powershell -ExecutionPolicy Bypass -File .\Install-ETERNAL-Startup.ps1
+powershell -ExecutionPolicy Bypass -File .\Remove-ETERNAL-Startup.ps1
 
-This registers only the ETERNAL user-level logon task, without administrator privileges. Remove it with powershell -ExecutionPolicy Bypass -File .\Remove-ETERNAL-Startup.ps1.
-
-## Memory
+## Memory and backups
 
 - Active database: data\eternal.db (local SQLite).
 - Archive: timestamped ZIP snapshots in the local OneDrive sync folder.
@@ -65,24 +91,29 @@ This registers only the ETERNAL user-level logon task, without administrator pri
 - Competencies: evidence-backed and scoped to explicit benchmarks.
 - Experiments: hypotheses, methods, outcomes and reproducibility evidence.
 
-The OneDrive folder only syncs to cloud when the OneDrive desktop client is signed in and running. Do not store passwords, API keys, wallet seeds, private keys or other secrets in the archive or GitHub.
+The OneDrive folder only syncs to cloud when the OneDrive desktop client is signed in and running. Local ZIP creation is confirmed; cloud synchronization has not been confirmed. Do not store passwords, API keys, wallet seeds, private keys or other secrets in the archive or GitHub.
 
 ## Computer-control boundary
 
-The native runtime uses Python/Windows APIs and a dedicated Edge profile. Filesystem read/write is restricted to the ETERNAL project directory by default; arbitrary PowerShell execution is not exposed to the model. The audit script is read-only. The browser refuses private-network URLs and does not automate passwords, CAPTCHA bypass, paywalls, purchases, email sends or public posting.
+The native runtime uses Python/Windows APIs and a dedicated Edge profile. Filesystem read/write is restricted to the ETERNAL project directory by default; arbitrary PowerShell execution is not exposed to the model. The browser refuses private-network URL targets and does not automate passwords, CAPTCHA bypass, paywalls, purchases, email sends or public posting.
+
+## Legacy agent migration
+
+The earlier AdonisAgent scheduled automation was disabled, its four scheduled tasks were removed, and its original directory was removed after a verified local backup. The backup ZIP is stored under data/legacy-agent-archive and is excluded from Git. Unrelated processes, services, tasks, Kaggle environments, SMARTPOS projects and research data were not removed.
 
 ## Puzzle #71
 
-Puzzle #71 remains **UNSOLVED**. ETERNAL must preserve separate hypotheses and historical branches. No recovery may be claimed without exact independent replay against all 81 solved scalar observations, the 96 public-key-only observations and the relevant target validation.
+Puzzle #71 remains **UNSOLVED**. ETERNAL must preserve separate hypotheses and historical branches. No recovery may be declared without exact independent replay against all 81 solved scalar observations, the 96 public-key-only observations and relevant target validation.
 
 ## Key modules
 
-- eternal.py — local HTTP server, SQLite memory, RSS discovery, research queue and OneDrive archive.
+- eternal.py — local HTTP server, SQLite memory, curriculum discovery, research queue and archive exporter.
 - cognitive_kernel.py — structured critical thinking, falsification and metacognition.
 - curriculum.py — learning map across 26 domains and 284 foundational modules.
-- mastery_engine.py — competence assessment, task gates and visual research prompts.
+- mastery_engine.py — evidence-backed competency assessment, independent review validation and task gates.
 - research_reader.py — robots-aware, bounded public HTML reading.
-- native_tools.py — local Windows inventory and project-scoped file/test tools.
-- browser_manager.py — dedicated Edge browser automation on a single worker thread.
-- web/index.html — local ChatGPT-style dashboard.
-- PowerShell scripts — start, optional login startup, stop and read-only audit.
+- research_catalog.py — scholarly, biomedical, museum, visual and taxonomy metadata APIs.
+- native_tools.py — local Windows inventory, project-scoped file/test tools and evidence artifact creation.
+- browser_manager.py — dedicated Edge browser automation, visible ChatGPT bridge, image capture and public caption extraction.
+- web/index.html — local dashboard.
+- PowerShell scripts — start, optional user-level startup, stop and read-only runtime audit.
