@@ -6,7 +6,7 @@ A local-first personal research, memory, skill-verification and Bitcoin Puzzle #
 
 This repository hosts a static dashboard preview using GitHub Pages. It does not expose or connect to the owner's local database. The complete local controller runs on the owner's Windows laptop at http://127.0.0.1:8765.
 
-## Architecture
+## Dashboard\n\nLive dashboard: https://matharabrian70-ux.github.io/eternal-intelligence/\n\n## Architecture
 
 - Local Python controller and SQLite memory on Windows.
 - OneDrive receives timestamped compressed memory snapshots through the local OneDrive sync folder.
