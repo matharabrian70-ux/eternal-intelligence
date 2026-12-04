@@ -28,6 +28,8 @@ The task-readiness gate uses:
 
 The readiness gate re-hashes evidence files before use and downgrades a competency when artifacts are missing, altered or invalid. External effects such as sending, publishing, purchasing, account changes or deletion require explicit approval even when a skill has passed its benchmark. Tasks without mapped required skills are blocked.
 
+The legacy Skill Library form only registers a learning target; it cannot mark a skill verified. The ordinary Knowledge form cannot mark a fact Verified either. It can record a proposed note, a cross-checked note when at least two registered source URLs and substantive notes are supplied, or a rejected note. Competency promotion remains in the evidence-gated Mastery workflow.
+
 ## Learning coverage
 
 The curriculum contains 26 domains and 284 foundational modules spanning reasoning, mathematics, cryptography, computer science, software engineering, Windows systems, internet research, AI/ML, data science, visual arts, psychology, human biology, molecular biology, medicine/oncology, microbiology (bacteria, archaea, fungi and viruses), Animalia, Plantae, fungi, ecology/evolution, chemistry/physics, engineering, economics, entrepreneurship, law/ethics, history/culture and communication.
@@ -95,7 +97,7 @@ The OneDrive folder only syncs to cloud when the OneDrive desktop client is sign
 
 ## Computer-control boundary
 
-The native runtime uses Python/Windows APIs and a dedicated Edge profile. Filesystem read/write is restricted to the ETERNAL project directory by default; arbitrary PowerShell execution is not exposed to the model. The browser refuses private-network URL targets and does not automate passwords, CAPTCHA bypass, paywalls, purchases, email sends or public posting.
+The native runtime uses Python/Windows APIs and a dedicated Edge profile. Filesystem read/write is restricted to the ETERNAL project directory by default; arbitrary PowerShell execution is not exposed to the model. The browser checks public hosts on the initial URL, redirects and subresources, and refuses private-network destinations. It does not automate passwords, CAPTCHA bypass, paywalls, purchases, email sends or public posting.
 
 ## Legacy agent migration
 
