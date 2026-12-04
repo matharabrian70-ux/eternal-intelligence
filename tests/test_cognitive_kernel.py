@@ -38,7 +38,7 @@ class CognitiveKernelTests(unittest.TestCase):
 
     def test_charter_rejects_unverified_consciousness_claims_and_requires_audit(self):
         self.assertIn("Never claim", COGNITIVE_CHARTER)
-        self.assertIn("audit log", COGNITIVE_CHARTER)
+        self.assertIn("log what changed", COGNITIVE_CHARTER)
 
 if __name__ == "__main__":
     unittest.main()
