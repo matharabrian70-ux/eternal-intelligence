@@ -11,6 +11,7 @@ Release: 0.3.0
 - Robots-aware public-page reader and browser-based page comprehension. YouTube public caption tracks are extracted when available; absence is recorded as a limitation.
 - Cognitive Kernel for structured problem framing, multi-angle reasoning, falsification, red-team review, metacognition and information-gain experiments.
 - Mastery engine with Researching / Practicing / Competent / Advanced / Expert Verified levels.
+- Manual skill registration cannot self-promote a skill; the Knowledge form downgrades a direct Verified request to Proposed, and cross-checked status requires two tracked sources plus substantive notes.
 - Recognized local benchmark JSON artifacts with SHA-256 verification; Advanced and Expert Verified require separate reviewer JSON artifacts tied to benchmark hashes.
 - Task gate revalidates artifact contents and hashes, downgrades compromised or missing evidence, requires explicit approval for external effects and blocks critical-risk actions.
 - Human-made visual-reference workflow, rights/provenance records and visible ChatGPT image capture to local visual-asset storage. Captures are browser-rendered images, not guaranteed original-resolution downloads.
@@ -32,12 +33,13 @@ Release: 0.3.0
 - Database: 289 competency records; 5 are started. One narrowly scoped Competent record exists for the ETERNAL project test suite; no skill is marked Expert Verified.
 - Mastery evidence validation: accepted the local ETERNAL test artifact and rejected fabricated expert claims, invalid paths, mismatched skill/benchmark evidence and owner self-review.
 - API integration: the ordinary skill form cannot self-verify; the manual knowledge form downgrades a direct Verified request to Proposed; manual discovery returns separate curriculum and RSS results.
-- Task-gate integration: the low-risk ETERNAL test workflow is READY_FOR_SCOPED_TASK; an external publishing action is AWAITING_APPROVAL.
 - Task-gate integration: a low-risk task inside the verified test-suite scope returned READY_FOR_SCOPED_TASK; the same skill attempting a public release returned AWAITING_APPROVAL.
+- Browser route integration: the dedicated Edge profile opened The Met Collection with HTTP 200 after request interception was enabled, extracted visible page text, and closed cleanly.
 - Catalogue APIs: tested OpenAlex, Europe PMC, Commons, The Met and ChecklistBank; each returned source records for sample queries.
 - Browser control: dedicated Edge profile opened The Met Collection with HTTP 200 and read visible page text. Private-network URL checks have unit coverage and are applied to redirects/subresources. Public video caption parser has unit coverage.
 - Browser image capture code: implemented, but not yet tested with a signed-in image-generation response.
-- Local archive export: ZIP files created. Latest test evidence artifact: data/evidence/project-test-run-20261204T133739Z.json. OneDrive cloud upload/sync remains unverified.
+- Latest local test evidence: data/evidence/project-test-run-20261204T134039Z.json (SHA-256: b6f2afbabf5e1c75506888a50ba065af1c59200b56509ca2bf075ce8fb24a300).
+- Latest local memory archive: C:\\Users\\USER\\OneDrive\\ETERNAL_MEMORY\\ETERNAL_MEMORY_20261204_164048.zip (SHA-256: 2865794A6E4E7CC145FF38265D96702F5850B6E38825A071982799EC078826D2). Local ZIP creation is confirmed; OneDrive cloud upload/sync remains unverified.
 
 ## Current local runtime
 
