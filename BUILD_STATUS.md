@@ -25,17 +25,19 @@ Release: 0.3.0
 ## Verification results
 
 - Full Python compilation: passed.
-- Unit tests: 30 passed.
+- Unit tests: 31 passed.
 - Dashboard JavaScript syntax check with Node: passed.
-- Live local health endpoint: passed, version 0.3.0.
+- Live local health and status endpoints: passed, both report version 0.3.0.
 - Curriculum API: 26 domains, 284 modules.
 - Database: 289 competency records; 5 are started. One narrowly scoped Competent record exists for the ETERNAL project test suite; no skill is marked Expert Verified.
-- Mastery evidence validation: accepted the local ETERNAL test artifact and rejected fabricated expert claims, invalid paths and owner self-review.
+- Mastery evidence validation: accepted the local ETERNAL test artifact and rejected fabricated expert claims, invalid paths, mismatched skill/benchmark evidence and owner self-review.
+- API integration: the ordinary skill form cannot self-verify; the manual knowledge form downgrades a direct Verified request to Proposed; manual discovery returns separate curriculum and RSS results.
+- Task-gate integration: the low-risk ETERNAL test workflow is READY_FOR_SCOPED_TASK; an external publishing action is AWAITING_APPROVAL.
 - Task-gate integration: a low-risk task inside the verified test-suite scope returned READY_FOR_SCOPED_TASK; the same skill attempting a public release returned AWAITING_APPROVAL.
 - Catalogue APIs: tested OpenAlex, Europe PMC, Commons, The Met and ChecklistBank; each returned source records for sample queries.
-- Browser control: dedicated Edge profile opened The Met Collection successfully and read visible page text. Public video caption parser has unit coverage.
+- Browser control: dedicated Edge profile opened The Met Collection with HTTP 200 and read visible page text. Private-network URL checks have unit coverage and are applied to redirects/subresources. Public video caption parser has unit coverage.
 - Browser image capture code: implemented, but not yet tested with a signed-in image-generation response.
-- Local archive export: ZIP files created. OneDrive cloud upload/sync remains unverified.
+- Local archive export: ZIP files created. Latest test evidence artifact: data/evidence/project-test-run-20261204T133416Z.json. OneDrive cloud upload/sync remains unverified.
 
 ## Current local runtime
 
@@ -46,7 +48,8 @@ Release: 0.3.0
 - Dedicated browser profile: data\browser-profile
 - Research worker interval: 15 minutes.
 - Queue cap: 32 ready analysis prompts. Current ready queue is at 32; 36 deferred prompts remain preserved in the ledger.
-- Browser autopilot: OFF. The dedicated Edge profile was checked and ChatGPT is currently signed out. The owner must sign in and select the intended model before any visible browser submission or opt-in autopilot.
+- Resource guard: pauses background work below 1.25 GB free RAM, below 8 GB free disk or above 90% CPU load.
+- Browser autopilot: OFF. The dedicated Edge profile is closed and ChatGPT was found signed out. The owner must sign in and select the intended model before visible submission or opt-in autopilot.
 - Autopilot daily cap: 3 prompts.
 - Startup task: registered, user-level, Limited privilege.
 
