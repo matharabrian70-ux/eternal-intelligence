@@ -78,6 +78,18 @@ class NativeBrowser:
                 raise ValueError(f"Host validation failed: {dns_exc}") from dns_exc
         return url
 
+    def _guard_request(self, route):
+        """Block redirects/subresources that resolve to local or private network targets."""
+        try:
+            self._validate_url(route.request.url)
+        except Exception:
+            try:
+                route.abort("blockedbyclient")
+            except Exception:
+                pass
+        else:
+            route.continue_()
+
     def _ensure_worker(self):
         if self._thread and self._thread.is_alive():
             return
@@ -115,6 +127,8 @@ class NativeBrowser:
                             downloads_path=str(APP_ROOT / "data" / "browser-downloads"),
                             args=["--start-maximized"]
                         )
+                        # Apply the same public-host checks to redirects and subresources.
+                        context.route("**/*", self._guard_request)
                     if not context.pages:
                         context.new_page()
                     self._is_open = True
