@@ -1,70 +1,77 @@
 # Project ETERNAL — Build and Verification Status
 
 Date: 4 December 2026
-Release: 0.2.0
+Release: 0.3.0
 
-## Implemented locally
+## Implemented
 
-- Local controller, SQLite memory, scheduled RSS discovery and timestamped archive export.
-- ChatGPT-style dashboard with intelligence chat, learning/research, mastery gates, visual research, computer lab, Puzzle #71 lab, skill registry, experiments, memory and activity views.
-- Cognitive Kernel: structured problem framing, multi-angle reasoning, hypothesis falsification, adversarial review, metacognition, information-gain experiments and adaptive persistence.
-- Learning map: 26 domains and 284 foundational modules. The active database currently has 285 competency records because one additional Puzzle #71 skill was added through a real mastery-plan request. These are learning targets, not pre-learned knowledge.
-- Mastery engine: researching/practicing/competent/advanced/expert-verified levels, evidence requirements and risk-based readiness gates.
-- Domain coverage includes mathematics, cryptography, software, AI, human psychology, human biology, molecular biology, medicine/oncology, microbiology (bacteria/archaea/fungi/viruses), Animalia, Plantae, fungi, ecology/evolution, physics/chemistry, engineering, art/design, economics, business, law, history/religion and communication.
-- Visual research prompt workflow that prioritizes human-made visual references, provenance, rights, multiple directions and post-generation critique.
-- Robots-aware direct page reader and a visible-browser page comprehension path. Direct reader blocks pages disallowed by robots.txt or inaccessible pages.
+- Local Python controller, SQLite memory, 15-minute bounded worker, RSS lead discovery and timestamped ZIP export.
+- 26-domain / 284-module curriculum-discovery cycle. Each worker cycle investigates one module when the queue has capacity.
+- Domain-specific catalogue integrations: OpenAlex, Europe PMC, Crossref, Wikimedia Commons, The Met and ChecklistBank / Catalogue of Life.
+- Robots-aware public-page reader and browser-based page comprehension. YouTube public caption tracks are extracted when available; absence is recorded as a limitation.
+- Cognitive Kernel for structured problem framing, multi-angle reasoning, falsification, red-team review, metacognition and information-gain experiments.
+- Mastery engine with Researching / Practicing / Competent / Advanced / Expert Verified levels.
+- Recognized local benchmark JSON artifacts with SHA-256 verification; Advanced and Expert Verified require separate reviewer JSON artifacts tied to benchmark hashes.
+- Task gate revalidates artifact contents and hashes, downgrades compromised or missing evidence, requires explicit approval for external effects and blocks critical-risk actions.
+- Human-made visual-reference workflow, rights/provenance records and visible ChatGPT image capture to local visual-asset storage. Captures are browser-rendered images, not guaranteed original-resolution downloads.
 - Native Windows inventory and project-scoped file/test tools.
-- Native Playwright controller using a dedicated Microsoft Edge profile, launched by ETERNAL itself. Browser reads and UI operations run on a single worker thread.
-- Visible ChatGPT UI submission and response-capture function. It is not an API call; ChatGPT sign-in and model selection are manual.
-- Optional background browser research autopilot, OFF by default. After the owner signs in and selects the desired model, it can be explicitly enabled with a cap of 3 prompts/day. Captured answers remain provisional.
-- Local OneDrive-folder ZIP archive export.
-- GitHub repository and GitHub Pages dashboard.
+- Dedicated Microsoft Edge browser profile using Playwright on a single worker thread.
+- Visible ChatGPT prompt submission and response capture, using the signed-in user webpage rather than OpenAI API calls.
+- Optional background ChatGPT research autopilot, OFF by default, maximum 3 prompts/day.
+- Dashboard for chat, research, curriculum, mastery, visual research, local computer/browser, Puzzle #71, memory and activity.
+- User-level logon task Project ETERNAL Personal Intelligence, Limited privileges.
+- Previous AdonisAgent folder and four Adonis scheduled tasks removed only after a verified backup; archive retained locally.
 
-## Test results
+## Verification results
 
-- Python compileall: passed.
-- Unit tests: 18 passed.
-- JavaScript syntax check with Node: passed.
-- Local HTTP health endpoint: passed, version 0.2.0.
-- API curriculum/mastery endpoints: passed; 26 domains, 284 base modules.
-- Native test endpoint: returned ok=true.
-- Browser control: launched dedicated Edge profile, opened The Met Collection with HTTP 200, listed tabs and extracted 4,113 characters from the visible page.
-- Browser comprehension: generated a source-linked prompt (#9) from the visible Met page. This confirms capture and prompt generation, not GPT-6 comprehension.
-- Source reader: correctly refused a Google News feed link when robots.txt disallowed direct retrieval.
-- Task gate: blocked an untrained parser skill and refused critical-risk or external-effect execution without authorization.
+- Full Python compilation: passed.
+- Unit tests: 30 passed.
+- Dashboard JavaScript syntax check with Node: passed.
+- Live local health endpoint: passed, version 0.3.0.
+- Curriculum API: 26 domains, 284 modules.
+- Database: 289 competency records; 5 are started. One narrowly scoped Competent record exists for the ETERNAL project test suite; no skill is marked Expert Verified.
+- Mastery evidence validation: accepted the local ETERNAL test artifact and rejected fabricated expert claims, invalid paths and owner self-review.
+- Task-gate integration: a low-risk task inside the verified test-suite scope returned READY_FOR_SCOPED_TASK; the same skill attempting a public release returned AWAITING_APPROVAL.
+- Catalogue APIs: tested OpenAlex, Europe PMC, Commons, The Met and ChecklistBank; each returned source records for sample queries.
+- Browser control: dedicated Edge profile opened The Met Collection successfully and read visible page text. Public video caption parser has unit coverage.
+- Browser image capture code: implemented, but not yet tested with a signed-in image-generation response.
+- Local archive export: ZIP files created. OneDrive cloud upload/sync remains unverified.
 
-## Current runtime
+## Current local runtime
 
-- Local URL: http://127.0.0.1:8765
-- Project directory: C:\Users\<WINDOWS_USER>\projects\ETERNAL
-- Active SQLite database: data\eternal.db
-- Dedicated Edge profile: data\browser-profile
-- OneDrive archive folder: C:\Users\<WINDOWS_USER>\OneDrive\ETERNAL_MEMORY
-- Background research interval: 60 minutes
-- Browser autopilot: disabled until the owner explicitly enables it after signing into ChatGPT and selecting the intended model.
-- Daily background ChatGPT prompt cap: 3.
+- Local dashboard: http://127.0.0.1:8765
+- Project root: C:\Users\USER\projects\ETERNAL
+- Active database: data\eternal.db
+- Visual outputs: data\visual_outputs
+- Dedicated browser profile: data\browser-profile
+- Research worker interval: 15 minutes.
+- Queue cap: 32 ready analysis prompts. Current ready queue is at 32; 36 deferred prompts remain preserved in the ledger.
+- Browser autopilot: OFF. The dedicated Edge profile was checked and ChatGPT is currently signed out. The owner must sign in and select the intended model before any visible browser submission or opt-in autopilot.
+- Autopilot daily cap: 3 prompts.
+- Startup task: registered, user-level, Limited privilege.
 
-## Important incomplete items
+## Not yet verified / remaining
 
-- The ChatGPT browser prompt-and-response workflow has been implemented but has NOT been tested with a signed-in ChatGPT session. The owner must sign into the dedicated ETERNAL Edge profile manually.
-- The automated background research switch is deliberately OFF. It is not enabled until the owner signs in, selects the intended model and explicitly opts in.
-- OneDrive archive files were created in the local OneDrive sync folder, but the OneDrive process was not running when checked. Cloud upload/synchronization is therefore NOT verified.
-- The optional Windows logon startup task is not yet registered.
-- The read-only inventory of all pre-existing autonomous tools, scheduled tasks and startup entries has not been fully reviewed. No existing agent or scheduled task has been deleted or disabled.
-- Browser automation works for a dedicated visible Edge profile; it has not been tested for every website, login state or UI version.
-- ETERNAL does not contain GPT-6 model weights, does not train a frontier model and does not establish consciousness.
-- The worker discovers RSS leads and queues analysis; it does not crawl the whole internet. Article retrieval does not itself count as comprehension or verified learning.
-- The current filesystem write boundary is the ETERNAL project directory. Whole-computer, arbitrary administrator and unrestricted shell access are intentionally not enabled.
+- GPT-6 visible ChatGPT prompt-and-response workflow has not been tested while signed in. No API key or model weights are installed.
+- Browser-generated image capture needs a real signed-in image response test. Captured screenshots are not original image downloads.
+- OneDrive client/cloud synchronization was not running in the last process check; only local ZIP creation is verified.
+- Startup task is registered but has not yet been tested on a subsequent Windows logon.
+- A separate human/external reviewer artifact has not been supplied in the live app; Advanced/Expert promotions therefore remain blocked.
+- The system does not crawl the whole internet or acquire expertise from article counts. It discovers and queues sources; each claim and skill still needs review, benchmarking and validation.
+- ETERNAL does not train GPT-6, contain frontier-model weights or establish consciousness.
 
 ## Puzzle #71 guardrail
 
-Puzzle #71 remains UNSOLVED. The project record lists 81 solved scalar observations and 96 public-key-only observations. No recovery may be declared without exact independent replay against the full relevant evidence and target validation.
+Puzzle #71 remains UNSOLVED. The project record lists 81 solved scalar observations and 96 public-key-only observations. No recovery is declared without exact independent replay and relevant target validation.
+
+## Source recovery note
+
+The local eternal.py file was found truncated during the continuation. A source reconstruction was made from the repository baseline and the latest compiled v0.3 code state; the truncated file was preserved as data\eternal.py.truncated-backup_20261204_161829. The recovered file compiled, passed the test suite and is serving successfully on the local port.
 
 ## Next gates
 
-1. Sign into ChatGPT manually in ETERNAL's dedicated Edge profile and verify the intended model label.
-2. Test one visible ChatGPT prompt submission and response capture; keep it manual before enabling background autopilot.
-3. Confirm OneDrive client sign-in and cloud synchronization.
-4. Review the read-only audit of other local agents before deciding whether to remove anything.
-5. Install the ETERNAL user-level logon task after the owner accepts the current resource policy.
-6. Expand the native tool broker carefully, with least-privilege scopes, confirmations, backups and audit receipts.
+1. Manually sign into ChatGPT in the ETERNAL Edge profile; test one scoped prompt and one image-generation response.
+2. Keep background autopilot disabled until the signed-in model and output quality have been reviewed.
+3. Obtain a separate reviewer JSON artifact for any skill proposed for Advanced or Expert Verified.
+4. Confirm OneDrive cloud sync and test the registered logon task at next sign-in.
+5. Continue curriculum acquisition one module at a time while holding the 32-prompt queue cap.
