@@ -149,7 +149,7 @@ textarea{resize:vertical;min-height:92px}.composefoot{display:flex;justify-conte
         <div class="row"><div><div class="rowtitle">Last module researched</div><div class="rowdesc" id="curriculumLast">Not started</div></div><span class="tag" id="curriculumLastTime">—</span></div>
         <div class="row"><div><div class="rowtitle">Analysis queue</div><div class="rowdesc">ETERNAL pauses new discovery when the queue reaches its cap. Deferred prompts are preserved, not deleted.</div></div><strong id="curriculumQueue">0 / 32</strong></div>
         <div class="row"><div><div class="rowtitle">Deferred backlog</div><div class="rowdesc">Lower-priority or duplicate leads retained for later review.</div></div><strong id="curriculumDeferred">0</strong></div>
-        <p class="tiny muted">The background worker discovers one curriculum module per hourly cycle when resource limits and queue capacity allow. Full comprehension requires GPT-6 analysis and independent checking; background GPT-6 research remains opt-in and is capped at 3 prompts/day.</p>
+        <p class="tiny muted">The background worker discovers one curriculum module per 15-minute cycle when resource limits and queue capacity allow. Full comprehension requires GPT-6 analysis and independent checking; background GPT-6 research remains opt-in and is capped at 3 prompts/day.</p>
       </div>
       <div class="card">
         <div class="cardhead"><h2>Primary-source research catalogue</h2><span class="tag good">Public metadata APIs</span></div>
@@ -234,8 +234,8 @@ textarea{resize:vertical;min-height:92px}.composefoot{display:flex;justify-conte
           <div class="field"><label>TITLE</label><input id="knowledgeTitle" placeholder="Knowledge claim or method"></div>
           <div class="field"><label>NOTE</label><textarea id="knowledgeContent" placeholder="What was learned? Include assumptions and limits."></textarea></div>
           <div class="field"><label>SOURCE REFERENCES (one URL per line)</label><textarea id="knowledgeRefs" placeholder="https://..."></textarea></div>
-          <div class="field"><label>VERIFICATION</label><select id="knowledgeStatus"><option value="proposed">Proposed</option><option value="tested">Tested</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></div>
-          <div class="field"><label>VERIFICATION NOTES</label><textarea id="knowledgeVerify" placeholder="What test or independent evidence supports the status?"></textarea></div>
+          <div class="field"><label>VERIFICATION</label><select id="knowledgeStatus"><option value="proposed">Proposed</option><option value="tested">Cross-checked (2 tracked sources required)</option><option value="rejected">Rejected</option></select></div>
+          <div class="field"><label>VERIFICATION NOTES</label><textarea id="knowledgeVerify" placeholder="What did the independent source comparison or test establish?"></textarea></div><p class="tiny muted">This form cannot mark a note as Verified. “Cross-checked” needs two distinct source URLs already registered in ETERNAL and substantive notes; final verification remains a separate evidence process.</p>
           <button class="btn primary" onclick="saveKnowledge()">Save knowledge</button>
         </div>
       </div>
@@ -434,8 +434,7 @@ async function searchResearchCatalogue(providerOverride){
  }catch(e){$("catalogStatus").textContent="Catalogue search failed: "+e.message;alert(e.message);}
 }
 async function openCatalogPrompt(promptId,sourceId){
- currentSourceId=sourceId;
- await openSavedPrompt(promptId);
+ await openSavedPrompt(promptId,sourceId);
 }
 async function prepareMasteryPlan(){
  try{
@@ -662,10 +661,11 @@ async function requeuePrompt(promptId){
  try{const r=await api("/api/prompts/requeue",{id:promptId});alert("Prompt "+r.id+" returned to the active research queue.");await loadAll();}
  catch(e){alert(e.message);}
 }
-async function openSavedPrompt(promptId){
+async function openSavedPrompt(promptId,sourceId){
  try{
   const p=await api("/api/prompts/"+promptId);
-  currentPrompt=p.prompt;currentPromptId=p.id;currentPromptKind=p.kind;currentSourceId=null;
+  let related=[];try{related=JSON.parse(p.related_ids||"[]");}catch(e){}
+  currentPrompt=p.prompt;currentPromptId=p.id;currentPromptKind=p.kind;currentSourceId=sourceId||related[0]||null;
   const chat=await api("/api/chat",{message:"Continue research using saved prompt: "+p.title});
   currentChat=chat.chat_id;$("chatTag").textContent="Research "+currentChat;
   $("messages").innerHTML="";addMessage("user",p.title);
@@ -675,11 +675,11 @@ async function openSavedPrompt(promptId){
   showView("chat");
  }catch(e){alert(e.message);}
 }
-async function runCycle(){if(!connected){alert("Start the local engine first.");return;}try{const r=await api("/api/tick",{});alert("Research cycle completed. New source leads: "+r.new_sources+" · Analysis prompts queued: "+r.prompts_created);await loadAll();showView("learning");}catch(e){alert(e.message);}}
+async function runCycle(){if(!connected){alert("Start the local engine first.");return;}try{const r=await api("/api/tick",{});const c=r.curriculum||{};const q=r.research||{};alert("Discovery cycle completed.\nCurriculum: "+(c.status||"not run")+" · "+(c.domain||"")+(c.skill?" / "+c.skill:"")+"\nRSS leads: "+(q.new_sources??0)+" · prompts queued: "+(q.prompts_created??0));await loadAll();showView("learning");}catch(e){alert(e.message);}}
 async function addTopic(){try{await api("/api/topics",{name:$("topicName").value,description:$("topicDesc").value,priority:"High"});$("topicName").value="";$("topicDesc").value="";await loadAll();}catch(e){alert(e.message);}}
-async function saveSkill(){try{const r=await api("/api/skills",{name:$("skillName").value,domain:$("skillDomain").value,description:$("skillDesc").value,test_evidence:$("skillEvidence").value,tests_passed:$("skillPassed").checked});alert("Skill saved as: "+r.status);await loadAll();}catch(e){alert(e.message);}}
+async function saveSkill(){try{const name=$("skillName").value.trim();if(!name)throw new Error("Enter a skill name.");await api("/api/skills",{name,domain:$("skillDomain").value,description:$("skillDesc").value,test_evidence:$("skillEvidence").value,status:"researching"});alert("Skill registered as Researching. Use Mastery Gates to submit benchmark evidence; this form cannot grant competence.");await loadAll();}catch(e){alert(e.message);}}
 async function saveExperiment(){try{await api("/api/experiments",{title:$("expTitle").value,hypothesis:$("expHypothesis").value,method:$("expMethod").value,result:$("expResult").value,outcome:$("expOutcome").value,evidence:$("expEvidence").value});await loadAll();}catch(e){alert(e.message);}}
-async function saveKnowledge(){try{const refs=$("knowledgeRefs").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);const r=await api("/api/knowledge",{title:$("knowledgeTitle").value,content:$("knowledgeContent").value,source_refs:refs,verification_status:$("knowledgeStatus").value,verification_notes:$("knowledgeVerify").value});alert("Knowledge saved as: "+r.verification_status);await loadAll();}catch(e){alert(e.message);}}
+async function saveKnowledge(){try{const refs=$("knowledgeRefs").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);const r=await api("/api/knowledge",{title:$("knowledgeTitle").value,content:$("knowledgeContent").value,source_refs:refs,verification_status:$("knowledgeStatus").value,verification_notes:$("knowledgeVerify").value});alert("Knowledge note saved as provisional/review status. Record #"+r.id);await loadAll();}catch(e){alert(e.message);}}
 async function exportMemory(){if(!connected){alert("Start the local engine first.");return;}try{const r=await api("/api/export",{});alert("Memory archive written to OneDrive sync folder:\n"+r.archive);}catch(e){alert(e.message);}}
 async function prepareP71Prompt(){showView("chat");$("chatInput").value="Develop a fresh, mathematically rigorous, creator-evidence-bounded research strategy for Bitcoin Puzzle #71. Reassess the existing 81 solved scalar observations and 96 public-key-only observations from first principles. Identify untested structural relationships, alternative explanations and the single highest-information experiment. Preserve all historical branches. Do not use GPU brute force as a substitute for reasoning and do not claim recovery without exact independent full replay.";await sendChat();}
 loadAll();refreshSystem();loadProjectFiles();setInterval(loadAll,30000);
