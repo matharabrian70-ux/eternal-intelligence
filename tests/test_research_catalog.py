@@ -1,6 +1,6 @@
 import unittest
 
-from browser_manager import parse_caption_xml
+from browser_manager import NativeBrowser, parse_caption_xml
 from research_catalog import (
     _abstract_from_inverted,
     _clean,
@@ -17,6 +17,14 @@ class ResearchCatalogueTests(unittest.TestCase):
 
     def test_clean_removes_markup_and_normalizes_whitespace(self):
         self.assertEqual(_clean("<b>Human</b>   decision &amp; choice"), "Human decision & choice")
+
+    def test_native_browser_rejects_local_and_non_http_targets(self):
+        browser = NativeBrowser()
+        for url in ("http://127.0.0.1:8765", "https://localhost", "file:///C:/Windows/win.ini",
+                    "https://user:pass@example.com/", "ftp://example.com"):
+            with self.subTest(url=url):
+                with self.assertRaises(ValueError):
+                    browser._validate_url(url)
 
     def test_public_video_caption_xml_is_decoded(self):
         xml='<transcript><text start="0">Human &amp; animal biology</text><text start="2">Evidence first.</text></transcript>'
