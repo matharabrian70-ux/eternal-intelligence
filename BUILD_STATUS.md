@@ -25,7 +25,7 @@ Release: 0.3.0
 ## Verification results
 
 - Full Python compilation: passed.
-- Unit tests: 31 passed.
+- Unit tests: 32 passed.
 - Dashboard JavaScript syntax check with Node: passed.
 - Live local health and status endpoints: passed, both report version 0.3.0.
 - Curriculum API: 26 domains, 284 modules.
@@ -37,7 +37,7 @@ Release: 0.3.0
 - Catalogue APIs: tested OpenAlex, Europe PMC, Commons, The Met and ChecklistBank; each returned source records for sample queries.
 - Browser control: dedicated Edge profile opened The Met Collection with HTTP 200 and read visible page text. Private-network URL checks have unit coverage and are applied to redirects/subresources. Public video caption parser has unit coverage.
 - Browser image capture code: implemented, but not yet tested with a signed-in image-generation response.
-- Local archive export: ZIP files created. Latest test evidence artifact: data/evidence/project-test-run-20261204T133416Z.json. OneDrive cloud upload/sync remains unverified.
+- Local archive export: ZIP files created. Latest test evidence artifact: data/evidence/project-test-run-20261204T133739Z.json. OneDrive cloud upload/sync remains unverified.
 
 ## Current local runtime
 
