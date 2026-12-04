@@ -30,8 +30,12 @@ from typing import Any
 
 from cognitive_kernel import COGNITIVE_CHARTER
 from curriculum import CURRICULUM, DOMAIN_SOURCE_GUIDES, SAFETY_NOTES, get_domain
-from mastery_engine import Assessment, make_mastery_plan_prompt, make_visual_research_prompt, task_gate
+from mastery_engine import (
+    Assessment, make_mastery_plan_prompt, make_visual_research_prompt, task_gate,
+    validate_local_evidence, validate_independent_review
+)
 from research_reader import read_public_page
+from research_catalog import search_catalog, research_prompt as catalog_research_prompt
 from native_tools import system_snapshot, list_project_files, read_project_file, write_project_file, run_project_tests
 from browser_manager import BROWSER, BrowserUnavailable
 
@@ -43,12 +47,15 @@ CONFIG_PATH = APP_ROOT / "config.json"
 DEFAULT_CONFIG = {
     "host": "127.0.0.1",
     "port": 8765,
-    "worker_interval_minutes": 60,
+    "worker_interval_minutes": 15,
     "max_feed_items_per_topic": 6,
     "max_feed_bytes": 1500000,
     "archive_dir": str(Path.home() / "OneDrive" / "ETERNAL_MEMORY"),
     "archive_interval_hours": 6,
-    "start_worker": True
+    "start_worker": True,
+    "max_auto_prompt_runs_per_day": 3,
+    "auto_research_timeout_seconds": 120,
+    "max_pending_analysis_prompts": 32
 }
 if CONFIG_PATH.exists():
     try:
@@ -175,7 +182,19 @@ def init_db() -> None:
           read_status TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
           FOREIGN KEY(source_id) REFERENCES sources(id)
         );
+        CREATE TABLE IF NOT EXISTS visual_assets(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          prompt_id INTEGER, title TEXT NOT NULL, relative_path TEXT NOT NULL,
+          sha256 TEXT NOT NULL, width INTEGER NOT NULL DEFAULT 0,
+          height INTEGER NOT NULL DEFAULT 0, alt_text TEXT NOT NULL DEFAULT '',
+          capture_type TEXT NOT NULL DEFAULT 'browser-rendered-image-capture',
+          created_at TEXT NOT NULL,
+          FOREIGN KEY(prompt_id) REFERENCES prompts(id)
+        );
         """)
+        skill_columns = {row["name"] for row in db.execute("PRAGMA table_info(skill_assessments)").fetchall()}
+        if "review_evidence_refs" not in skill_columns:
+            db.execute("ALTER TABLE skill_assessments ADD COLUMN review_evidence_refs TEXT NOT NULL DEFAULT '[]'")
         for name, priority, description in DEFAULT_TOPICS:
             db.execute("INSERT OR IGNORE INTO topics(name,priority,description,created_at) VALUES(?,?,?,?)",
                        (name, priority, description, now_iso()))
@@ -302,7 +321,11 @@ def run_research_cycle() -> dict:
     topics = rows("SELECT * FROM topics WHERE active=1 ORDER BY CASE priority WHEN 'Highest' THEN 0 WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,id")
     added = 0
     prompts_created = 0
+    ready_now = rows("SELECT COUNT(*) AS n FROM prompts WHERE status='ready'")[0]["n"]
+    max_pending = max(5, min(60, int(CONFIG.get("max_pending_analysis_prompts", 32))))
     for topic in topics:
+        if ready_now >= max_pending:
+            break
         added += scan_topic(topic)
         pending = rows("SELECT * FROM sources WHERE topic_id=? AND review_status='discovered' ORDER BY discovered_at DESC LIMIT 6", (topic["id"],))
         if pending:
@@ -310,14 +333,116 @@ def run_research_cycle() -> dict:
             with connect() as db:
                 db.execute("INSERT INTO prompts(created_at,kind,title,prompt,related_ids) VALUES(?,?,?,?,?)",
                            (now_iso(), "research", "Research: " + topic["name"], prompt,
-                            json_text([s["id"] for s in pending])))
+                            json_text([x["id"] for x in pending])))
                 db.execute("UPDATE sources SET review_status='queued_for_analysis' WHERE id IN (" +
-                           ",".join("?" for _ in pending) + ")", tuple(s["id"] for s in pending))
+                           ",".join("?" for _ in pending) + ")", tuple(x["id"] for x in pending))
             prompts_created += 1
+            ready_now += 1
     set_state("last_worker_cycle", now_iso())
     event("research", "Discovery cycle completed",
           f"Topics scanned: {len(topics)}; new source leads: {added}; GPT-6 prompts queued: {prompts_created}. No model/API call was made.")
     return {"topics_scanned": len(topics), "new_sources": added, "prompts_created": prompts_created}
+
+
+def run_curriculum_discovery_cycle() -> dict:
+    """Discover one curriculum module per cycle. Retrieval is not comprehension or skill mastery."""
+    max_pending = max(5, min(60, int(CONFIG.get("max_pending_analysis_prompts", 32))))
+    ready_count = rows("SELECT COUNT(*) AS n FROM prompts WHERE status='ready'")[0]["n"]
+    if ready_count >= max_pending:
+        return {"ok": False, "status": "queue_backpressure", "ready_prompts": ready_count, "max_pending": max_pending}
+    modules = [{"domain":domain,"skill":skill} for domain in CURRICULUM for skill in domain.get("modules",[])]
+    if not modules:
+        return {"ok":False,"status":"empty_curriculum"}
+    cursor = int(get_state("curriculum_cursor","27")) % len(modules)
+    domain,skill = modules[cursor]["domain"],modules[cursor]["skill"]
+    if domain["id"] in {"medicine-oncology","human-biology","molecular-biology","microbiology"}:
+        providers=["europepmc","openalex","crossref"]
+    elif domain["id"]=="visual-arts":
+        providers=["commons","met","openalex"]
+    elif domain["id"]=="history-culture":
+        providers=["met","commons","openalex"]
+    else:
+        providers=["openalex","crossref"]
+    records=[]
+    provider_errors=[]
+    for provider in providers:
+        try:
+            records=search_catalog(provider,skill,2)
+            if records: break
+        except Exception as exc:
+            provider_errors.append(f"{provider}: {type(exc).__name__}: {exc}")
+    set_state("curriculum_cursor",str((cursor+1)%len(modules)))
+    set_state("curriculum_last_module",f"{domain['id']}::{skill}")
+    set_state("curriculum_last_cycle",now_iso())
+    if not records:
+        detail="; ".join(provider_errors) or "No records returned."
+        event("learning","Curriculum discovery found no source",f"{domain['name']} / {skill}: {detail}")
+        return {"ok":False,"status":"no_records","domain":domain["name"],"skill":skill,"errors":provider_errors}
+    active_ids=set()
+    for item in rows("SELECT related_ids FROM prompts WHERE status IN ('ready','sent_to_chatgpt')"):
+        try: active_ids.update(int(x) for x in json.loads(item.get("related_ids") or "[]"))
+        except Exception: pass
+    created=[]
+    for record in records:
+        if ready_count+len(created)>=max_pending: break
+        title=record.get("title") or "(untitled source)"
+        url=record.get("url") or ""
+        if not url: continue
+        extra=record.get("extra") or {}
+        excerpt=record.get("excerpt") or ""
+        metadata_text=(f"Provider: {record.get('provider')}\nRights/access: {record.get('rights')}\n"
+                       f"DOI: {record.get('doi')}\nExtra metadata: {json.dumps(extra,ensure_ascii=False)[:4000]}\n"
+                       f"Abstract/description: {excerpt}")
+        digest=hashlib.sha256((url+title+metadata_text).encode("utf-8")).hexdigest()
+        with connect() as db:
+            db.execute("""INSERT OR IGNORE INTO sources
+              (topic_id,title,url,publisher,published_at,excerpt,discovered_at,review_status,sha256)
+              VALUES(NULL,?,?,?,?,?,?,?,?)""",
+              (title,url,record.get("publisher") or record.get("provider",""),
+               record.get("published_at",""),metadata_text[:3500],now_iso(),"curriculum_discovered",digest))
+            source_row=db.execute("SELECT id FROM sources WHERE url=?",(url,)).fetchone()
+            if not source_row: continue
+            source_id=source_row["id"]
+            if source_id in active_ids: continue
+            base_prompt=catalog_research_prompt(record,domain["id"])
+            prompt=f"""CURRICULUM LEARNING OBJECTIVE
+Domain: {domain['name']}
+Module: {skill}
+Target: establish the key concepts, prerequisites, mechanisms, competing views, practice exercises and a benchmark for this module. Do not claim mastery from reading.
+
+{base_prompt}
+
+MASTERY REQUIREMENT
+Build a benchmark with held-out questions or tasks, explicit failure cases, scoring criteria and evidence artifacts. A passing summary is not a skill.
+"""
+            cur=db.execute("INSERT INTO prompts(created_at,kind,title,prompt,related_ids) VALUES(?,?,?,?,?)",
+                           (now_iso(),"catalog_comprehension",f"Curriculum: {domain['name']} · {skill}",prompt,json_text([source_id])))
+            db.execute("UPDATE sources SET review_status='queued_for_analysis' WHERE id=?",(source_id,))
+            created.append({"source_id":source_id,"prompt_id":cur.lastrowid,"title":title})
+            active_ids.add(source_id)
+    event("learning","Curriculum module discovery completed",
+          f"{domain['name']} / {skill}; catalogue records={len(records)}; prompts queued={len(created)}.")
+    return {"ok":True,"status":"discovered","domain":domain["name"],"skill":skill,
+            "records":len(records),"prompts_created":len(created),
+            "cursor_next":(cursor+1)%len(modules),"module_count":len(modules)}
+
+
+def background_resource_guard() -> dict:
+    """Keep ETERNAL from competing with the owner's normal laptop workload."""
+    snapshot=system_snapshot()
+    available=snapshot.get("memory_available_gb")
+    free_disk=snapshot.get("disk_free_gb")
+    cpu=snapshot.get("cpu_percent")
+    reasons=[]
+    if available is not None and available<1.25:
+        reasons.append(f"available RAM is low ({available} GB; minimum 1.25 GB)")
+    if free_disk is not None and free_disk<8:
+        reasons.append(f"free disk space is low ({free_disk} GB; minimum 8 GB)")
+    if cpu is not None and cpu>90:
+        reasons.append(f"CPU load is high ({cpu}%)")
+    return {"allowed":not reasons,"reasons":reasons,"snapshot":snapshot}
+
+
 
 def snapshot_archive() -> str:
     archive_dir = Path(str(CONFIG.get("archive_dir", "")))
@@ -352,8 +477,12 @@ def run_autoresearch_cycle() -> dict:
     if count >= daily_cap:
         return {"ok": False, "status": "daily_cap", "reason": f"Daily prompt cap reached ({daily_cap})."}
     queue_items = rows("""SELECT * FROM prompts WHERE status='ready'
-        AND kind IN ('research','source_comprehension','browser_comprehension')
-        ORDER BY CASE kind WHEN 'source_comprehension' THEN 0 WHEN 'browser_comprehension' THEN 1 ELSE 2 END,
+        AND kind IN ('source_comprehension','browser_comprehension','catalog_comprehension',
+                     'research','mastery_plan','visual_research','visual_reference')
+        ORDER BY CASE kind WHEN 'source_comprehension' THEN 0
+          WHEN 'catalog_comprehension' THEN 1 WHEN 'browser_comprehension' THEN 2
+          WHEN 'mastery_plan' THEN 3 WHEN 'research' THEN 4 WHEN 'visual_research' THEN 5
+          ELSE 6 END,
         id ASC LIMIT 1""")
     if not queue_items:
         return {"ok": False, "status": "empty_queue", "reason": "No ready research prompts."}
@@ -394,21 +523,33 @@ def run_autoresearch_cycle() -> dict:
         return {"ok": False, "status": "failed", "prompt_id": prompt_row["id"], "reason": str(exc)}
 
 def worker_loop() -> None:
-    interval = max(15, int(CONFIG.get("worker_interval_minutes", 60))) * 60
-    last_archive = 0.0
+    interval=max(15,int(CONFIG.get("worker_interval_minutes",15)))*60
+    last_archive=0.0
     while True:
         try:
-            if CONFIG.get("start_worker", True):
-                run_research_cycle()
-                if get_state("browser_autoresearch_enabled", "0") == "1":
-                    run_autoresearch_cycle()
-            archive_hours = max(1, int(CONFIG.get("archive_interval_hours", 6)))
-            if time.time() - last_archive >= archive_hours * 3600:
-                snapshot_archive()
-                last_archive = time.time()
+            guard=background_resource_guard()
+            if not guard["allowed"]:
+                reason="; ".join(guard["reasons"])
+                if get_state("last_resource_guard_reason","")!=reason:
+                    event("system","Background research paused by resource guard",reason)
+                    set_state("last_resource_guard_reason",reason)
+            else:
+                if get_state("last_resource_guard_reason",""):
+                    event("system","Background research resumed","Laptop resources returned within ETERNAL's configured budget.")
+                    set_state("last_resource_guard_reason","")
+                if CONFIG.get("start_worker",True):
+                    run_curriculum_discovery_cycle()
+                    run_research_cycle()
+                    if get_state("browser_autoresearch_enabled","0")=="1":
+                        run_autoresearch_cycle()
+                archive_hours=max(1,int(CONFIG.get("archive_interval_hours",6)))
+                if time.time()-last_archive>=archive_hours*3600:
+                    snapshot_archive()
+                    last_archive=time.time()
         except Exception as exc:
-            event("system", "Background worker error", f"{type(exc).__name__}: {exc}")
+            event("system","Background worker error",f"{type(exc).__name__}: {exc}")
         time.sleep(interval)
+
 
 def make_gpt_prompt(user_text: str, context: dict) -> str:
     recent = context.get("recent_memory", "")
@@ -490,7 +631,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/health":
-            return send_json(self, {"ok": True, "name": "Project ETERNAL", "version": "0.2.0", "mode": "local-first"})
+            return send_json(self, {"ok": True, "name": "Project ETERNAL", "version": "0.3.0", "mode": "local-first"})
         if path == "/api/status":
             data = {
                 "name": "Project ETERNAL",
@@ -500,6 +641,11 @@ class Handler(BaseHTTPRequestHandler):
                 "native_runtime": "local Python/Windows APIs; no external computer-control service required",
                 "browser_status": "open" if BROWSER.is_open else "closed",
                 "browser_autoresearch_enabled": get_state("browser_autoresearch_enabled", "0") == "1",
+                "curriculum_last_module": get_state("curriculum_last_module", "not started"),
+                "curriculum_last_cycle": get_state("curriculum_last_cycle", "never"),
+                "curriculum_total_modules": sum(len(x.get("modules", [])) for x in CURRICULUM),
+                "max_pending_analysis_prompts": max(5, min(60, int(CONFIG.get("max_pending_analysis_prompts", 32)))),
+
                 "browser_autoresearch_daily_cap": max(1, min(10, int(CONFIG.get("max_auto_prompt_runs_per_day", 3)))),
                 "browser_autoresearch_daily_count": int(get_state("browser_autoresearch_count_" + dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d"), "0")),
                 "last_worker_cycle": get_state("last_worker_cycle", "never"),
@@ -515,6 +661,7 @@ class Handler(BaseHTTPRequestHandler):
                     "experiments": rows("SELECT COUNT(*) AS n FROM experiments")[0]["n"],
                     "open_tasks": rows("SELECT COUNT(*) AS n FROM tasks WHERE status NOT IN ('done','rejected')")[0]["n"],
                     "pending_prompts": rows("SELECT COUNT(*) AS n FROM prompts WHERE status='ready'")[0]["n"],
+                    "deferred_prompts": rows("SELECT COUNT(*) AS n FROM prompts WHERE status='deferred_backlog'")[0]["n"],
                     "competencies": rows("SELECT COUNT(*) AS n FROM competencies")[0]["n"],
                     "competencies_started": rows("SELECT COUNT(*) AS n FROM competencies WHERE level!='not_started'")[0]["n"],
                     "expert_verified": rows("SELECT COUNT(*) AS n FROM competencies WHERE level='expert_verified'")[0]["n"],
@@ -527,12 +674,13 @@ class Handler(BaseHTTPRequestHandler):
             return send_json(self, {
                 "topics": rows("SELECT * FROM topics ORDER BY id"),
                 "sources": rows("SELECT * FROM sources ORDER BY id DESC LIMIT 100"),
-                "prompts": rows("SELECT id,created_at,kind,title,status,related_ids FROM prompts ORDER BY id DESC LIMIT 40"),
+                "prompts": rows("SELECT id,created_at,kind,title,status,related_ids FROM prompts ORDER BY id DESC LIMIT 100"),
                 "knowledge": rows("SELECT * FROM knowledge ORDER BY id DESC LIMIT 40"),
                 "skills": rows("SELECT * FROM skills ORDER BY id DESC"),
                 "experiments": rows("SELECT * FROM experiments ORDER BY id DESC LIMIT 40"),
                 "tasks": rows("SELECT * FROM tasks ORDER BY id DESC LIMIT 60"),
-                "chats": rows("SELECT * FROM chats ORDER BY updated_at DESC LIMIT 30")
+                "chats": rows("SELECT * FROM chats ORDER BY updated_at DESC LIMIT 30"),
+                "visual_assets": rows("SELECT * FROM visual_assets ORDER BY id DESC LIMIT 50")
             })
         if path == "/api/curriculum":
             items = []
@@ -553,6 +701,30 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/native/files":
             relative = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("path", ["."])[0]
             return send_json(self, {"files": list_project_files(relative)})
+        if path == "/api/visual-assets":
+            return send_json(self, {"assets": rows("SELECT * FROM visual_assets ORDER BY id DESC LIMIT 100")})
+        if path.startswith("/api/visual-assets/"):
+            parts=path.strip("/").split("/")
+            if len(parts)==4 and parts[3]=="image":
+                try: asset_id=int(parts[2])
+                except ValueError: return send_json(self,{"error":"Invalid visual asset id."},400)
+                asset_rows=rows("SELECT relative_path,sha256 FROM visual_assets WHERE id=?",(asset_id,))
+                if not asset_rows: return send_json(self,{"error":"Visual asset not found."},404)
+                image_path=(APP_ROOT/asset_rows[0]["relative_path"]).resolve()
+                visual_root=(DATA_DIR/"visual_outputs").resolve()
+                if visual_root not in image_path.parents or not image_path.is_file():
+                    return send_json(self,{"error":"Visual asset path is invalid."},403)
+                body=image_path.read_bytes()
+                if hashlib.sha256(body).hexdigest()!=asset_rows[0]["sha256"]:
+                    return send_json(self,{"error":"Visual asset integrity check failed."},409)
+                self.send_response(200)
+                self.send_header("Content-Type","image/png")
+                self.send_header("Content-Length",str(len(body)))
+                self.send_header("Cache-Control","private, max-age=300")
+                self.send_header("X-Content-Type-Options","nosniff")
+                self.end_headers()
+                self.wfile.write(body)
+                return
         if path.startswith("/api/prompts/"):
             try:
                 prompt_id = int(path.rsplit("/", 1)[1])
@@ -585,6 +757,45 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         try:
             data = read_json(self)
+            if path == "/api/catalog/search":
+                provider=str(data.get("provider","openalex")).lower()
+                query=str(data.get("query","")).strip()
+                domain_id=str(data.get("domain_id","web-research")).strip()
+                limit=max(1,min(10,int(data.get("limit",6))))
+                if not query: return send_json(self,{"error":"Search query is required."},400)
+                records=search_catalog(provider,query,limit)
+                stored=[]
+                for record in records:
+                    if not record.get("url"): continue
+                    title=record.get("title","(untitled record)")
+                    excerpt=record.get("excerpt","")
+                    extra=record.get("extra",{})
+                    metadata_text=(f"Provider: {record.get('provider')}\\nRights/access: {record.get('rights')}\\n"
+                                   f"DOI: {record.get('doi')}\\nAdditional metadata: {json.dumps(extra,ensure_ascii=False)[:4000]}\\n"
+                                   f"Abstract/description: {excerpt}")
+                    digest=hashlib.sha256((record.get("url","")+title+metadata_text).encode("utf-8")).hexdigest()
+                    with connect() as db:
+                        db.execute("""INSERT OR IGNORE INTO sources
+                          (topic_id,title,url,publisher,published_at,excerpt,discovered_at,review_status,sha256)
+                          VALUES(NULL,?,?,?,?,?,?,?,?)""",
+                          (title,record.get("url"),record.get("publisher") or record.get("provider",""),
+                           record.get("published_at",""),metadata_text[:3500],now_iso(),"catalog_discovered",digest))
+                        row=db.execute("SELECT id FROM sources WHERE url=?",(record.get("url"),)).fetchone()
+                        source_id=row["id"]
+                        kind="visual_reference" if provider in {"commons","met"} else "catalog_comprehension"
+                        prompt=catalog_research_prompt(record,domain_id)
+                        cur=db.execute("INSERT INTO prompts(created_at,kind,title,prompt,related_ids) VALUES(?,?,?,?,?)",
+                                       (now_iso(),kind,f"Analyze {provider}: {title}",prompt,json_text([source_id])))
+                        stored.append({"source_id":source_id,"prompt_id":cur.lastrowid,
+                                       "provider":record.get("provider"),"title":title,"url":record.get("url"),
+                                       "publisher":record.get("publisher"),"published_at":record.get("published_at"),
+                                       "excerpt":excerpt[:1000],"rights":record.get("rights"),
+                                       "thumbnail":extra.get("thumbnail") or extra.get("primaryImageSmall"),
+                                       "image_url":extra.get("original") or extra.get("primaryImage"),"doi":record.get("doi")})
+                event("research","Research catalogue search completed",
+                      f"Provider {provider}; query {query[:250]}; found {len(stored)} records.")
+                return send_json(self,{"ok":True,"provider":provider,"query":query,"results":stored,"count":len(stored),
+                                       "next_step":"Open and review records; analyze prompts are provisional until verified."})
             if path == "/api/mastery/plan":
                 domain_id = str(data.get("domain_id", "")).strip()
                 skill = str(data.get("skill", "")).strip()
@@ -605,68 +816,104 @@ class Handler(BaseHTTPRequestHandler):
                 return send_json(self, {"ok": True, "prompt_id": cur.lastrowid, "prompt": prompt,
                                         "domain": domain["name"], "skill": skill})
             if path == "/api/mastery/assess":
-                domain_id = str(data.get("domain_id", "")).strip()
-                skill = str(data.get("skill", "")).strip()
-                requested = str(data.get("level", "researching")).strip()
-                refs = data.get("evidence_refs", [])
-                if not isinstance(refs, list):
-                    refs = []
-                assessment = Assessment(
-                    level=requested,
-                    benchmark_name=str(data.get("benchmark_name", "")),
-                    test_passed=bool(data.get("test_passed", False)),
-                    repeatable=bool(data.get("repeatable", False)),
-                    independent_review=bool(data.get("independent_review", False)),
-                    evidence_refs=[str(x) for x in refs],
-                    scope=str(data.get("scope", "")),
-                    limitations=str(data.get("limitations", "")),
-                    assessed_at=now_iso()
-                )
-                achieved, missing = assessment.validate()
+                domain_id=str(data.get("domain_id","")).strip()
+                skill=str(data.get("skill","")).strip()
+                requested=str(data.get("level","researching")).strip()
+                benchmark_name=str(data.get("benchmark_name",""))
+                refs=data.get("evidence_refs",[])
+                if not isinstance(refs,list): refs=[]
+                evidence_files,invalid_evidence=validate_local_evidence(
+                    [str(x) for x in refs],APP_ROOT,skill_name=skill,benchmark_name=benchmark_name)
+                benchmark_hashes=[x["sha256"] for x in evidence_files]
+                review_refs=data.get("review_evidence_refs",[])
+                if not isinstance(review_refs,list): review_refs=[]
+                review_files,invalid_reviews=validate_independent_review(
+                    [str(x) for x in review_refs],APP_ROOT,skill,benchmark_name,benchmark_hashes)
+                assessment=Assessment(level=requested,benchmark_name=benchmark_name,
+                    test_passed=bool(data.get("test_passed",False)),repeatable=bool(data.get("repeatable",False)),
+                    independent_review=bool(review_files),evidence_refs=[x["reference"] for x in evidence_files],
+                    scope=str(data.get("scope","")),limitations=str(data.get("limitations","")),assessed_at=now_iso())
+                achieved,missing=assessment.validate()
+                required_artifacts={"competent":1,"advanced":2,"expert_verified":3}.get(requested,0)
+                if requested in {"competent","advanced","expert_verified"} and len(evidence_files)<required_artifacts:
+                    missing.append(f"{requested} requires {required_artifacts} distinct passing local JSON benchmark artifacts; found {len(evidence_files)}")
+                    achieved="practicing" if assessment.test_passed else "researching"
+                if requested in {"advanced","expert_verified"} and not review_files:
+                    missing.append("independent review artifact tied to one of the benchmark SHA-256 hashes")
+                    achieved="practicing" if assessment.test_passed else "researching"
                 if not domain_id or not skill:
-                    return send_json(self, {"error": "domain_id and skill are required."}, 400)
+                    return send_json(self,{"error":"domain_id and skill are required."},400)
                 with connect() as db:
                     db.execute("""INSERT INTO skill_assessments
                       (domain_id,skill_name,requested_level,achieved_level,benchmark_name,test_passed,
-                       repeatable,independent_review,evidence_refs,scope,limitations,missing_gates,created_at)
-                      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                      (domain_id,skill,requested,achieved,assessment.benchmark_name,int(assessment.test_passed),
-                       int(assessment.repeatable),int(assessment.independent_review),json_text(refs),
-                       assessment.scope,assessment.limitations,json_text(missing),now_iso()))
+                       repeatable,independent_review,evidence_refs,scope,limitations,missing_gates,created_at,review_evidence_refs)
+                      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                      (domain_id,skill,requested,achieved,benchmark_name,int(assessment.test_passed),
+                       int(assessment.repeatable),int(bool(review_files)),json_text(evidence_files),
+                       assessment.scope,assessment.limitations,json_text(missing),now_iso(),json_text(review_files)))
                     db.execute("""INSERT INTO competencies(domain_id,skill_name,level,benchmark_name,
                       evidence_refs,scope,limitations,updated_at) VALUES(?,?,?,?,?,?,?,?)
                       ON CONFLICT(domain_id,skill_name) DO UPDATE SET level=excluded.level,
                       benchmark_name=excluded.benchmark_name,evidence_refs=excluded.evidence_refs,
                       scope=excluded.scope,limitations=excluded.limitations,updated_at=excluded.updated_at""",
-                      (domain_id,skill,achieved,assessment.benchmark_name,json_text(refs),
+                      (domain_id,skill,achieved,benchmark_name,json_text(evidence_files),
                        assessment.scope,assessment.limitations,now_iso()))
-                event("learning", "Competency assessed", f"{domain_id}/{skill}: {achieved}; missing gates={missing}")
-                return send_json(self, {"ok": True, "requested_level": requested,
-                                        "achieved_level": achieved, "missing_gates": missing,
-                                        "verified": achieved == "expert_verified"})
+                event("learning","Competency assessed",
+                      f"{domain_id}/{skill}: {achieved}; benchmark files={len(evidence_files)}; reviewer files={len(review_files)}; missing gates={missing}")
+                return send_json(self,{"ok":True,"requested_level":requested,"achieved_level":achieved,
+                    "missing_gates":missing,"verified":achieved=="expert_verified",
+                    "validated_evidence_files":evidence_files,"validated_review_files":review_files,
+                    "invalid_evidence_references":invalid_evidence,"invalid_review_references":invalid_reviews})
             if path == "/api/task-gate":
-                skill_names = data.get("required_skills", [])
-                if not isinstance(skill_names, list):
-                    skill_names = []
-                domain_id = str(data.get("domain_id", "general"))
-                required = []
+                skill_names=data.get("required_skills",[])
+                if not isinstance(skill_names,list): skill_names=[]
+                domain_id=str(data.get("domain_id","general"))
+                required=[]
                 for name in skill_names:
-                    match = rows("SELECT skill_name,level FROM competencies WHERE domain_id=? AND skill_name=?",
-                                 (domain_id, str(name)))
-                    required.append({"name": str(name), "level": match[0]["level"] if match else "not_started"})
-                decision = task_gate(
-                    task=str(data.get("task", "")),
-                    required_skills=required,
-                    risk=str(data.get("risk", "low")),
-                    domain=domain_id,
-                    external_effect=bool(data.get("external_effect", False))
-                )
-                return send_json(self, {
-                    "allowed": decision.allowed, "decision": decision.decision,
-                    "required_level": decision.required_level, "observed_level": decision.observed_level,
-                    "reasons": decision.reasons, "approvals_needed": decision.approvals_needed,
-                    "scope": decision.scope, "skills": required
-                })
+                    match=rows("""SELECT skill_name,level,benchmark_name,evidence_refs,scope
+                        FROM competencies WHERE domain_id=? AND skill_name=?""",(domain_id,str(name)))
+                    level=match[0]["level"] if match else "not_started"
+                    if match and level in {"competent","advanced","expert_verified"}:
+                        item=match[0]
+                        try: stored_refs=json.loads(item.get("evidence_refs") or "[]")
+                        except Exception: stored_refs=[]
+                        refs=[str(x.get("reference","")) for x in stored_refs if isinstance(x,dict)]
+                        valid,invalid=validate_local_evidence(refs,APP_ROOT,skill_name=str(name),
+                                                              benchmark_name=str(item.get("benchmark_name","")))
+                        expected_hashes={str(x.get("reference")):str(x.get("sha256")) for x in stored_refs
+                                         if isinstance(x,dict) and x.get("reference") and x.get("sha256")}
+                        valid=[x for x in valid if expected_hashes.get(x["reference"])==x["sha256"]]
+                        required_count={"competent":1,"advanced":2,"expert_verified":3}.get(level,99)
+                        latest=rows("""SELECT test_passed,repeatable,independent_review,review_evidence_refs
+                            FROM skill_assessments WHERE domain_id=? AND skill_name=? ORDER BY id DESC LIMIT 1""",
+                            (domain_id,str(name)))
+                        review_ok=bool(latest and latest[0]["test_passed"] and latest[0]["repeatable"])
+                        if level in {"advanced","expert_verified"}:
+                            review_ok=review_ok and bool(latest and latest[0]["independent_review"])
+                            if review_ok:
+                                try: review_items=json.loads(latest[0].get("review_evidence_refs") or "[]")
+                                except Exception: review_items=[]
+                                review_paths=[str(x.get("reference","")) for x in review_items if isinstance(x,dict)]
+                                reviews,bad_reviews=validate_independent_review(
+                                    review_paths,APP_ROOT,str(name),str(item.get("benchmark_name","")),[x["sha256"] for x in valid])
+                                expected_review_hashes={str(x.get("reference")):str(x.get("sha256")) for x in review_items
+                                                        if isinstance(x,dict) and x.get("reference") and x.get("sha256")}
+                                reviews=[x for x in reviews if expected_review_hashes.get(x["reference"])==x["sha256"]]
+                                review_ok=bool(reviews)
+                        if len(valid)<required_count or not review_ok:
+                            level="practicing" if latest and latest[0]["test_passed"] else "researching"
+                            with connect() as db:
+                                db.execute("UPDATE competencies SET level=?,updated_at=? WHERE domain_id=? AND skill_name=?",
+                                           (level,now_iso(),domain_id,str(name)))
+                            event("skills","Competency downgraded after evidence revalidation",
+                                  f"{domain_id}/{name}: {level}; valid artifacts={len(valid)}; invalid={invalid}")
+                    required.append({"name":str(name),"level":level})
+                decision=task_gate(task=str(data.get("task","")),required_skills=required,
+                    risk=str(data.get("risk","low")),domain=domain_id,external_effect=bool(data.get("external_effect",False)))
+                return send_json(self,{"allowed":decision.allowed,"decision":decision.decision,
+                    "required_level":decision.required_level,"observed_level":decision.observed_level,
+                    "reasons":decision.reasons,"approvals_needed":decision.approvals_needed,
+                    "scope":decision.scope,"skills":required})
             if path == "/api/visual-brief":
                 brief = str(data.get("brief", "")).strip()
                 context = str(data.get("context", "")).strip()
@@ -778,6 +1025,27 @@ Apply the Project ETERNAL Cognitive Charter:
                 )
                 prompt_id = int(data.get("prompt_id", 0) or 0)
                 source_id = int(data.get("source_id", 0) or 0)
+                prompt_rows_for_visual=rows("SELECT title,kind FROM prompts WHERE id=?",(prompt_id,)) if prompt_id else []
+                visual_title=prompt_rows_for_visual[0]["title"] if prompt_rows_for_visual else "Generated visual"
+                saved_visual_assets=[]
+                for image_item in result.get("images",[])[:4]:
+                    relative_path=str(image_item.get("path","")).replace("\\\\","/")
+                    image_path=(APP_ROOT/relative_path).resolve()
+                    visual_root=(DATA_DIR/"visual_outputs").resolve()
+                    if visual_root not in image_path.parents or not image_path.is_file(): continue
+                    image_bytes=image_path.read_bytes()
+                    digest=hashlib.sha256(image_bytes).hexdigest()
+                    if digest!=str(image_item.get("sha256","")): continue
+                    with connect() as db:
+                        cur=db.execute("""INSERT INTO visual_assets
+                          (prompt_id,title,relative_path,sha256,width,height,alt_text,capture_type,created_at)
+                          VALUES(?,?,?,?,?,?,?,?,?)""",
+                          (prompt_id,visual_title,relative_path,digest,int(image_item.get("width",0)),
+                           int(image_item.get("height",0)),str(image_item.get("alt",""))[:500],
+                           "chatgpt-browser-rendered-capture",now_iso()))
+                        saved_visual_assets.append({"id":cur.lastrowid,"title":visual_title,"sha256":digest,
+                            "width":int(image_item.get("width",0)),"height":int(image_item.get("height",0))})
+                result["saved_visual_assets"]=saved_visual_assets
                 knowledge_id = None
                 if prompt_id:
                     prompt_rows = rows("SELECT * FROM prompts WHERE id=?", (prompt_id,))
@@ -804,17 +1072,20 @@ Apply the Project ETERNAL Cognitive Charter:
                 return send_json(self, BROWSER.close())
             if path == "/api/browser/comprehend":
                 page = BROWSER.read(-1, 16000)
-                if not page.get("text") or len(page["text"]) < 250:
-                    return send_json(self, {"error": "The current page has too little readable text to comprehend."}, 422)
-                parsed = urllib.parse.urlsplit(page["url"])
-                publisher = parsed.hostname or ""
-                digest = hashlib.sha256(page["text"].encode("utf-8")).hexdigest()
+                page_text=page.get("text","")
+                video_transcript=page.get("video_transcript","")
+                if len(page_text)<250 and len(video_transcript)<200:
+                    return send_json(self,{"error":"The current page has too little readable text and no usable public video transcript."},422)
+                source_text=page_text+("\\n\\nVIDEO TRANSCRIPT (public captions exposed by the visible page):\\n"+video_transcript if video_transcript else "")
+                parsed=urllib.parse.urlsplit(page["url"])
+                publisher=parsed.hostname or ""
+                digest=hashlib.sha256(source_text.encode("utf-8")).hexdigest()
                 with connect() as db:
                     db.execute("""INSERT OR IGNORE INTO sources
                       (topic_id,title,url,publisher,published_at,excerpt,discovered_at,review_status,sha256)
                       VALUES(NULL,?,?,?,?,?,?,?,?)""",
                       (page["title"] or page["url"],page["url"],publisher,"unknown",
-                       page["text"][:1200],now_iso(),"content_fetched_pending_comprehension",digest))
+                       source_text[:1200],now_iso(),"content_fetched_pending_comprehension",digest))
                     source_row = db.execute("SELECT id FROM sources WHERE url=?", (page["url"],)).fetchone()
                     source_id = source_row["id"]
                     cur = db.execute("""INSERT INTO prompts(created_at,kind,title,prompt,related_ids)
@@ -826,10 +1097,14 @@ Page title: {page["title"]}
 URL: {page["url"]}
 Publisher host: {publisher}
 Fetched from visible ETERNAL browser tab at: {now_iso()}
-Extracted text SHA-256: {digest}
+Extracted text/transcript SHA-256: {digest}
+Video transcript status: {page.get("transcript_status","not available")}
 
 PAGE CONTENT (visible page text, capped at 16,000 characters):
-{page["text"]}
+{page_text}
+
+VIDEO TRANSCRIPT (if the visible page exposes public captions):
+{video_transcript or "No usable public captions were exposed."}
 
 Comprehend only what is present. Explain the claim, methods, evidence type, limitations,
 source date if visible, counter-evidence required, and what should or should not be retained.
@@ -842,12 +1117,12 @@ Apply the Project ETERNAL Cognitive Charter:
                     db.execute("""INSERT INTO source_readings
                       (source_id,read_at,final_url,title,description,text_sha256,char_count,read_status,reason)
                       VALUES(?,?,?,?,?,?,?,?,?)""",
-                      (source_id,now_iso(),page["url"],page["title"],"Visible browser page",
-                       digest,len(page["text"]),"browser_text_fetched","Read from the dedicated user-visible browser profile."))
+                      (source_id,now_iso(),page["url"],page["title"],page.get("transcript_status","Visible browser page"),
+                       digest,len(source_text),"browser_text_fetched","Read from the dedicated user-visible browser profile; video transcript included only when available."))
                 event("research","Visible browser page prepared for comprehension",f"{page['title']} · prompt {cur.lastrowid}")
                 return send_json(self,{"ok":True,"prompt_id":cur.lastrowid,"source_id":source_id,
                                        "title":page["title"],"url":page["url"],
-                                       "characters":len(page["text"]),"sha256":digest,
+                                       "characters":len(source_text),"sha256":digest,"transcript_status":page.get("transcript_status","not available"),
                                        "prompt":db.execute if False else f"Prompt {cur.lastrowid} saved. Retrieve it via /api/prompts/{cur.lastrowid}."})
             if path == "/api/native/tests":
                 return send_json(self, run_project_tests())
@@ -859,6 +1134,19 @@ Apply the Project ETERNAL Cognitive Charter:
                 target = write_project_file(relative, content, overwrite=bool(data.get("overwrite", False)))
                 event("system", "Native project file written", target)
                 return send_json(self, {"ok": True, "path": target})
+            if path == "/api/prompts/requeue":
+                prompt_id=int(data.get("id",0))
+                item=rows("SELECT id,status FROM prompts WHERE id=?",(prompt_id,))
+                if not item:
+                    return send_json(self,{"error":"Prompt not found."},404)
+                ready=rows("SELECT COUNT(*) AS n FROM prompts WHERE status='ready'")[0]["n"]
+                cap=max(5,min(60,int(CONFIG.get("max_pending_analysis_prompts",32))))
+                if ready>=cap:
+                    return send_json(self,{"error":f"Research queue is full ({ready}/{cap})."},429)
+                with connect() as db:
+                    db.execute("UPDATE prompts SET status='ready' WHERE id=?",(prompt_id,))
+                event("research","Prompt returned to ready queue",str(prompt_id))
+                return send_json(self,{"ok":True,"id":prompt_id})
             if path == "/api/chat":
                 text = str(data.get("message", "")).strip()
                 if not text:
