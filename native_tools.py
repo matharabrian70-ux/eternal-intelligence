@@ -5,6 +5,9 @@ This replaces dependence on an external computer-control agent for core operatio
 from __future__ import annotations
 
 import os
+import json
+import hashlib
+from datetime import datetime, timezone
 import platform
 import shutil
 import subprocess
@@ -118,7 +121,7 @@ def run_project_tests(timeout_seconds: int = 120) -> dict[str, Any]:
     python = sys.executable
     commands = [
         [python, "-m", "compileall", "-q", "eternal.py", "cognitive_kernel.py",
-         "curriculum.py", "mastery_engine.py", "research_reader.py",
+         "curriculum.py", "mastery_engine.py", "research_reader.py", "research_catalog.py",
          "native_tools.py", "browser_manager.py", "tests"],
         [python, "-m", "unittest", "discover", "-s", "tests", "-v"]
     ]
@@ -136,4 +139,27 @@ def run_project_tests(timeout_seconds: int = 120) -> dict[str, Any]:
         })
         if completed.returncode != 0:
             break
-    return {"ok": all(x["exit_code"] == 0 for x in results), "results": results}
+    report = {
+        "kind": "eternal_project_test_run",
+        "executed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "project_root": str(APP_ROOT),
+        "python": sys.version,
+        "overall_pass": all(x["exit_code"] == 0 for x in results),
+        "results": results
+    }
+    evidence_dir = APP_ROOT / "data" / "evidence"
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    evidence_path = evidence_dir / f"project-test-run-{stamp}.json"
+    encoded = json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8")
+    temp = evidence_path.with_suffix(".tmp")
+    temp.write_bytes(encoded)
+    os.replace(temp, evidence_path)
+    digest = hashlib.sha256(encoded).hexdigest()
+    return {
+        "ok": report["overall_pass"],
+        "results": results,
+        "evidence_file": str(evidence_path.relative_to(APP_ROOT)).replace("\\\\", "/"),
+        "evidence_sha256": digest,
+        "evidence_size_bytes": len(encoded)
+    }
