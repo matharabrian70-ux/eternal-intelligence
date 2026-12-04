@@ -623,7 +623,7 @@ def relevant_memory(query: str) -> str:
     )
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "ETERNAL/0.1"
+    server_version = "ETERNAL/0.3"
     def log_message(self, fmt, *args):
         # Keep local console output quiet; the event ledger records application events.
         pass
@@ -635,7 +635,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/status":
             data = {
                 "name": "Project ETERNAL",
-                "version": "0.2.0",
+                "version": "0.3.0",
                 "mode": "local-first",
                 "model_bridge": "visible ChatGPT UI bridge; explicit user-triggered submission; no OpenAI API calls",
                 "native_runtime": "local Python/Windows APIs; no external computer-control service required",
@@ -1049,20 +1049,35 @@ Apply the Project ETERNAL Cognitive Charter:
                 knowledge_id = None
                 if prompt_id:
                     prompt_rows = rows("SELECT * FROM prompts WHERE id=?", (prompt_id,))
-                    source_rows = rows("SELECT * FROM sources WHERE id=?", (source_id,)) if source_id else []
-                    refs = [source_rows[0]["url"]] if source_rows else []
+                    source_ids = []
+                    if prompt_rows:
+                        try:
+                            source_ids = [int(x) for x in json.loads(prompt_rows[0].get("related_ids") or "[]")]
+                        except Exception:
+                            source_ids = []
+                    if source_id:
+                        source_ids.append(source_id)
+                    source_ids = list(dict.fromkeys(source_ids))
+                    source_rows = []
+                    for related_source_id in source_ids:
+                        found = rows("SELECT id,url FROM sources WHERE id=?", (related_source_id,))
+                        if found:
+                            source_rows.append(found[0])
+                    refs = list(dict.fromkeys(x["url"] for x in source_rows))
                     with connect() as db:
                         cur = db.execute("""INSERT INTO knowledge
                           (title,content,source_refs,verification_status,verification_notes,created_at)
                           VALUES(?,?,?,?,?,?)""",
                           ("GPT-6 result: "+(prompt_rows[0]["title"] if prompt_rows else "ETERNAL research"),
                            result["answer"],json_text(refs),"proposed",
-                           "Captured from the user's signed-in ChatGPT webpage. Provisional model-generated analysis; independently verify all factual claims.",
+                           "Captured from the user's signed-in ChatGPT webpage. Provisional model-generated analysis; independently verify all factual claims. Source references are included from the prompt's related source records.",
                            now_iso()))
                         knowledge_id = cur.lastrowid
                         db.execute("UPDATE prompts SET status='analysis_imported' WHERE id=?", (prompt_id,))
-                        if source_rows:
-                            db.execute("UPDATE sources SET review_status='comprehension_imported' WHERE id=?", (source_id,))
+                        if source_ids:
+                            placeholders = ",".join("?" for _ in source_ids)
+                            db.execute("UPDATE sources SET review_status='comprehension_imported' WHERE id IN ("+placeholders+")",
+                                       tuple(source_ids))
                     event("memory","Visible GPT-6 response captured as provisional knowledge",
                           f"Prompt {prompt_id}; knowledge {knowledge_id}; not verified.")
                 result["knowledge_id"] = knowledge_id
@@ -1188,19 +1203,33 @@ Apply the Project ETERNAL Cognitive Charter:
                 if not prompt_rows:
                     return send_json(self, {"error": "Prompt not found."}, 404)
                 prompt_row = prompt_rows[0]
-                source_rows = rows("SELECT * FROM sources WHERE id=?", (source_id,)) if source_id else []
-                refs = [source_rows[0]["url"]] if source_rows else []
+                source_ids = []
+                try:
+                    source_ids = [int(x) for x in json.loads(prompt_row.get("related_ids") or "[]")]
+                except Exception:
+                    source_ids = []
+                if source_id:
+                    source_ids.append(source_id)
+                source_ids = list(dict.fromkeys(source_ids))
+                source_rows = []
+                for related_source_id in source_ids:
+                    found = rows("SELECT id,url FROM sources WHERE id=?", (related_source_id,))
+                    if found:
+                        source_rows.append(found[0])
+                refs = list(dict.fromkeys(x["url"] for x in source_rows))
                 title = "Comprehension: " + prompt_row["title"]
                 with connect() as db:
                     cur = db.execute("""INSERT INTO knowledge
                       (title,content,source_refs,verification_status,verification_notes,created_at)
                       VALUES(?,?,?,?,?,?)""",
                       (title,response,json_text(refs),"proposed",
-                       "Imported from a GPT-6 analysis prompt. This is provisional interpretation and requires independent source checking.",
+                       "Imported from a GPT-6 analysis prompt. This is provisional interpretation and requires independent source checking. Source references are included from the prompt's related source records.",
                        now_iso()))
                     db.execute("UPDATE prompts SET status='analysis_imported' WHERE id=?", (prompt_id,))
-                    if source_rows:
-                        db.execute("UPDATE sources SET review_status='comprehension_imported' WHERE id=?", (source_id,))
+                    if source_ids:
+                        placeholders = ",".join("?" for _ in source_ids)
+                        db.execute("UPDATE sources SET review_status='comprehension_imported' WHERE id IN ("+placeholders+")",
+                                   tuple(source_ids))
                 event("memory", "Source comprehension saved as provisional knowledge",
                       f"Prompt {prompt_id}; knowledge note {cur.lastrowid}; verification status proposed.")
                 return send_json(self, {"ok": True, "knowledge_id": cur.lastrowid,
@@ -1209,25 +1238,43 @@ Apply the Project ETERNAL Cognitive Charter:
                 title = str(data.get("title", "")).strip()
                 content = str(data.get("content", "")).strip()
                 refs = data.get("source_refs", [])
+                if not isinstance(refs, list):
+                    refs = []
+                refs = list(dict.fromkeys(str(x).strip() for x in refs if str(x).strip()))
                 notes = str(data.get("verification_notes", "")).strip()
-                status = str(data.get("verification_status", "proposed"))
-                if status not in ("proposed", "tested", "verified", "rejected"):
+                requested_status = str(data.get("verification_status", "proposed")).lower()
+                status = requested_status if requested_status in ("proposed", "tested", "rejected") else "proposed"
+                # Manual knowledge entry cannot self-promote to verified.
+                if requested_status == "verified":
                     status = "proposed"
-                if status == "verified" and (not refs or not notes):
-                    status = "tested"
+                    notes = (notes + "\\n" if notes else "") + "Requested verification was held: this manual form does not certify facts. Use source-backed review and the independent verification workflow."
+                if status == "tested":
+                    tracked = set()
+                    if refs:
+                        placeholders = ",".join("?" for _ in refs)
+                        tracked = {x["url"] for x in rows("SELECT url FROM sources WHERE url IN (" + placeholders + ")", tuple(refs))}
+                    if len(tracked) < 2 or not notes:
+                        status = "proposed"
+                        notes = (notes + "\\n" if notes else "") + "Tested status held: at least two distinct source URLs already registered in ETERNAL and substantive verification notes are required."
+                    else:
+                        refs = sorted(tracked)
                 if not title or not content:
                     return send_json(self, {"error": "title and content are required"}, 400)
                 with connect() as db:
                     cur = db.execute("INSERT INTO knowledge(title,content,source_refs,verification_status,verification_notes,created_at) VALUES(?,?,?,?,?,?)",
                                      (title, content, json_text(refs), status, notes, now_iso()))
                 event("memory", "Knowledge note saved", f"{title} [{status}]")
-                return send_json(self, {"ok": True, "id": cur.lastrowid, "verification_status": status})
+                return send_json(self, {"ok": True, "id": cur.lastrowid, "verification_status": status,
+                                         "requested_verification_status": requested_status,
+                                         "verification_gate_passed": status == "tested"})
             if path == "/api/skills":
                 name = str(data.get("name", "")).strip()
                 domain = str(data.get("domain", "General")).strip()
                 desc = str(data.get("description", "")).strip()
                 evidence = str(data.get("test_evidence", "")).strip()
-                status = "verified" if bool(data.get("tests_passed")) and evidence else "learning"
+                status = str(data.get("status", "learning")).strip().lower()
+                if status not in {"learning", "researching", "practicing"}:
+                    status = "learning"
                 if not name:
                     return send_json(self, {"error": "Skill name is required"}, 400)
                 with connect() as db:
@@ -1277,7 +1324,14 @@ Apply the Project ETERNAL Cognitive Charter:
                 event("research", "Learning topic registered", name)
                 return send_json(self, {"ok": True})
             if path == "/api/tick":
-                return send_json(self, {"ok": True, **run_research_cycle()})
+                guard = background_resource_guard()
+                if not guard["allowed"]:
+                    return send_json(self, {"ok": False, "status": "resource_guard",
+                                            "reasons": guard["reasons"]}, 409)
+                curriculum_result = run_curriculum_discovery_cycle()
+                research_result = run_research_cycle()
+                return send_json(self, {"ok": True, "curriculum": curriculum_result,
+                                        "research": research_result})
             if path == "/api/export":
                 target = snapshot_archive()
                 return send_json(self, {"ok": True, "archive": target})
