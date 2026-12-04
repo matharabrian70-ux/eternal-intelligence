@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
+from pathlib import Path
+import hashlib
+import json
 from typing import Iterable
 
 LEVELS = {
@@ -23,6 +26,161 @@ LEVEL_LABELS = {
     0: "Not started", 1: "Researching", 2: "Practicing",
     3: "Competent", 4: "Advanced", 5: "Expert verified"
 }
+
+def validate_local_evidence(
+    references: Iterable[str],
+    project_root: str | Path,
+    skill_name: str = "",
+    benchmark_name: str = "",
+    max_file_bytes: int = 20 * 1024 * 1024,
+) -> tuple[list[dict], list[str]]:
+    """
+    Validate benchmark artifacts as real JSON files inside the ETERNAL project.
+
+    A path or URL alone is not evidence. Each accepted file must contain an explicit
+    passing result from a known test artifact schema. Files are hashed for integrity.
+    """
+    root = Path(project_root).resolve()
+    accepted = []
+    rejected = []
+    for raw in references:
+        ref = str(raw).strip()
+        if not ref.startswith("file:"):
+            rejected.append(f"{ref}: not a local test-artifact reference (use file:relative/path).")
+            continue
+        relative = ref[5:].strip().replace("\\\\", "/")
+        try:
+            path = (root / relative).resolve()
+            if path != root and root not in path.parents:
+                raise ValueError("path escapes the ETERNAL project root")
+            if not path.is_file():
+                raise FileNotFoundError("evidence file does not exist")
+            if path.suffix.lower() != ".json":
+                raise ValueError("benchmark evidence must be a JSON result artifact")
+            size = path.stat().st_size
+            if size <= 0 or size > max_file_bytes:
+                raise ValueError(f"evidence size is outside the permitted range: {size}")
+            raw_bytes = path.read_bytes()
+            payload = json.loads(raw_bytes.decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("JSON artifact must be an object")
+            if payload.get("overall_pass") is not True and payload.get("passed") is not True:
+                raise ValueError("artifact does not record an explicit passing overall_pass/passed flag")
+            artifact_kind = payload.get("kind")
+            recorded_skill = str(payload.get("skill", "")).strip()
+            recorded_benchmark = str(payload.get("benchmark", "")).strip()
+            if artifact_kind == "eternal_project_test_run":
+                if skill_name.casefold() != "eternal project test suite":
+                    raise ValueError("project-wide test runs can only evidence the narrowly scoped ETERNAL project test suite skill")
+                if benchmark_name.casefold() != "eternal compileall + unittest suite":
+                    raise ValueError("project test artifact requires the exact benchmark name 'ETERNAL compileall + unittest suite'")
+            elif artifact_kind == "eternal_skill_benchmark":
+                if not recorded_skill or not recorded_benchmark:
+                    raise ValueError("skill benchmark artifact must declare both skill and benchmark")
+                if not skill_name or recorded_skill.casefold() != skill_name.casefold():
+                    raise ValueError("artifact skill does not exactly match the assessed skill")
+                if not benchmark_name or recorded_benchmark.casefold() != benchmark_name.casefold():
+                    raise ValueError("artifact benchmark name does not exactly match the assessment")
+            else:
+                raise ValueError("unrecognized benchmark evidence artifact kind")
+            digest = hashlib.sha256(raw_bytes).hexdigest()
+            accepted.append({
+                "reference": "file:" + relative,
+                "sha256": digest,
+                "size_bytes": size,
+                "verified_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "artifact_kind": payload.get("kind"),
+                "artifact_timestamp": payload.get("executed_at") or payload.get("created_at") or ""
+            })
+        except Exception as exc:
+            rejected.append(f"{ref}: {type(exc).__name__}: {exc}")
+    # Remove repeated references and duplicate content; they do not count as independent tests.
+    unique = []
+    seen_hashes = set()
+    for item in accepted:
+        if item["sha256"] in seen_hashes:
+            continue
+        seen_hashes.add(item["sha256"])
+        unique.append(item)
+    return unique, rejected
+
+def validate_independent_review(
+    references: Iterable[str],
+    project_root: str | Path,
+    skill_name: str,
+    benchmark_name: str,
+    benchmark_hashes: Iterable[str],
+) -> tuple[list[dict], list[str]]:
+    """
+    Validate a separate reviewer artifact tied to the exact benchmark evidence.
+    Reviewer identity/attestation is recorded as supplied; ETERNAL cannot cryptographically
+    prove a human or external model's identity, so the claim remains auditable, not absolute.
+    """
+    import getpass
+    root = Path(project_root).resolve()
+    current_user = getpass.getuser().casefold()
+    allowed_hashes = {str(x) for x in benchmark_hashes}
+    accepted = []
+    rejected = []
+    for raw in references:
+        ref = str(raw).strip()
+        if not ref.startswith("file:"):
+            rejected.append(f"{ref}: independent review must be a local JSON artifact.")
+            continue
+        relative = ref[5:].strip().replace("\\\\", "/")
+        try:
+            path = (root / relative).resolve()
+            if root not in path.parents:
+                raise ValueError("review artifact path escapes the project root")
+            if not path.is_file() or path.suffix.lower() != ".json":
+                raise ValueError("review artifact must be an existing JSON file")
+            raw_bytes = path.read_bytes()
+            if not raw_bytes or len(raw_bytes) > 5 * 1024 * 1024:
+                raise ValueError("review artifact size is outside the permitted range")
+            payload = json.loads(raw_bytes.decode("utf-8"))
+            if payload.get("kind") != "eternal_independent_review":
+                raise ValueError("artifact kind must be eternal_independent_review")
+            if str(payload.get("skill", "")).casefold() != skill_name.casefold():
+                raise ValueError("review artifact skill does not match the assessed skill")
+            if str(payload.get("benchmark", "")).casefold() != benchmark_name.casefold():
+                raise ValueError("review artifact benchmark does not match")
+            reviewer_id = str(payload.get("reviewer_id", "")).strip()
+            reviewer_type = str(payload.get("reviewer_type", "")).strip().lower()
+            reviewer_name = str(payload.get("reviewer_name", "")).strip()
+            attestation = str(payload.get("attestation", "")).strip()
+            notes = str(payload.get("review_notes", "")).strip()
+            outcome = str(payload.get("outcome", "")).strip().lower()
+            reviewed_hashes = {str(x) for x in payload.get("reviewed_artifact_hashes", [])}
+            if not reviewer_id or reviewer_id.casefold() in {"self", "owner", current_user}:
+                raise ValueError("reviewer must be identified separately from the local owner")
+            if reviewer_type not in {"independent_human", "external_model"}:
+                raise ValueError("reviewer_type must be independent_human or external_model")
+            if not reviewer_name or len(attestation) < 20 or len(notes) < 80:
+                raise ValueError("reviewer name, attestation and substantive review notes are required")
+            if outcome not in {"approved", "pass"}:
+                raise ValueError("independent review outcome must be approved/pass")
+            if not reviewed_hashes or not (reviewed_hashes & allowed_hashes):
+                raise ValueError("review must reference at least one exact benchmark artifact SHA-256")
+            digest = hashlib.sha256(raw_bytes).hexdigest()
+            accepted.append({
+                "reference": "file:" + relative,
+                "sha256": digest,
+                "reviewer_id": reviewer_id,
+                "reviewer_type": reviewer_type,
+                "reviewer_name": reviewer_name,
+                "outcome": outcome,
+                "reviewed_at": str(payload.get("reviewed_at", "")),
+                "verified_at": datetime.now(timezone.utc).isoformat(timespec="seconds")
+            })
+        except Exception as exc:
+            rejected.append(f"{ref}: {type(exc).__name__}: {exc}")
+    unique = []
+    seen = set()
+    for item in accepted:
+        if item["sha256"] not in seen:
+            seen.add(item["sha256"])
+            unique.append(item)
+    return unique, rejected
 
 @dataclass
 class Assessment:
@@ -202,18 +360,21 @@ BEFORE GENERATION
 6. Write an image-generation specification including subject, composition, camera/viewpoint, focal hierarchy, lighting, palette, materials, background, atmosphere, aspect ratio and exclusions.
 7. If text must appear in the image, minimize it and verify exact spelling. Prefer adding critical typography in a separate editable design step.
 
-AFTER GENERATION
-8. Critique the output against the brief: readability, anatomy, perspective, object consistency, color harmony, contrast, hierarchy, composition, originality, cultural accuracy, accessibility and unintended artifacts.
-9. Identify concrete defects and generate a targeted revision prompt. Do not regenerate randomly.
-10. Compare the revised result with the previous version and retain the strongest composition.
-11. Record the prompt, reference provenance, design rationale, iterations and final quality checks.
+IMAGE CREATION
+8. If the user asked for an image, use the image-generation capability available in this ChatGPT session to create it after completing reference research and choosing a direction. Do not stop after describing what an image could look like when actual image generation is available.
+9. If no image-generation capability is available in the current session, return a production-ready image specification and explicitly say no image was generated.
+10. When a generated image is visible, critique it against the brief: readability, anatomy, perspective, object consistency, color harmony, contrast, hierarchy, composition, originality, cultural accuracy, accessibility and unintended artifacts.
+11. Identify concrete defects and generate a targeted revision prompt. Do not regenerate randomly.
+12. Compare the revised result with the previous version and retain the strongest composition.
+13. Record the prompt, reference provenance, design rationale, iterations and final quality checks. Do not claim an image file was saved unless a real file export is recorded.
 
 OUTPUT
 - Brief interpretation and success rubric.
-- Human-made reference research plan.
+- Human-made references actually inspected, including creator, date, source and rights.
 - Three distinct art directions with tradeoffs.
 - Selected direction and image prompt.
-- Critique checklist and revision strategy.
+- Generated image when requested and when the tool is actually available.
+- Critique checklist, revision strategy and final evaluation.
 - Rights, cultural and accessibility cautions.
 
 The objective is a visually compelling, purpose-appropriate result, not merely a decorative image. Be honest about which references were actually inspected; do not invent that research was performed.
