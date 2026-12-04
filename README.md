@@ -1,4 +1,4 @@
-# Project ETERNAL
+# Project ETERNAL — Release 0.4.0
 
 **A local-first personal intelligence runtime for research, skill mastery, native computer operation and Bitcoin Puzzle #71.**
 
@@ -7,6 +7,25 @@
 ETERNAL is a persistent local control layer around reasoning models. Its code, active SQLite memory, research queue, competency ledger, experiments and dashboard run on the owner's Windows laptop. It uses a dedicated Microsoft Edge profile for browser tasks. Core local Windows operations do not depend on Shellway or another computer-control service.
 
 ETERNAL does not contain GPT-6 weights, does not retrain GPT-6 and does not establish consciousness. GPT-6 collaboration uses the user's signed-in ChatGPT website through a visible browser session; this is not an OpenAI API integration. The owner signs in manually and selects the model. Background browser research is disabled by default and requires explicit opt-in.
+
+
+## Release 0.4.0 — ETERNAL Intelligence Studio
+
+The conversational dashboard has been redesigned around a clean, ChatGPT-familiar workspace while retaining ETERNAL's own identity and the specialist research panels. The chat composer now supports local file attachments.
+
+Supported uploads: TXT, Markdown, CSV/TSV, JSON, YAML, XML, HTML, CSS, JavaScript, Python, SQL, LOG, PDF, DOCX and common image formats (PNG, JPEG, WEBP, GIF). Each file is limited to 5 MB and each conversation to 6 files. Uploaded files are stored under data/user_uploads, hashed with SHA-256 and linked to the local conversation. TXT/Markdown/data/code files are extracted locally; DOCX text is extracted from the document XML; PDF text extraction uses pypdf. Extracted document text is included in the prepared research brief as untrusted source material.
+
+Image files are retained and integrity-checked, but this local runtime does not yet perform visual understanding of uploaded images. For image analysis, add the file to the signed-in ChatGPT session as well. Scanned PDFs may contain no embedded text and may need a separate OCR workflow. Uploads stay local; they are not sent to a cloud service by the upload endpoint.
+
+### Select the model for ETERNAL
+
+1. In ETERNAL, open **Computer & browser lab** and click **Launch ETERNAL browser**.
+2. The dedicated Edge profile opens ChatGPT. Sign in yourself; ETERNAL never handles passwords or verification codes.
+3. In ChatGPT on the web, open the model selector shown in or directly above the message composer. Choose the strongest reasoning model/effort your account offers (for complex research, choose a higher reasoning level when available).
+4. Keep the ChatGPT tab open. Return to ETERNAL and use its explicit **Send prompt + capture response** control for a one-off run. Review the result before importing it.
+5. Background research remains disabled until you explicitly enable it. Enabling it allows up to 3 prompts/day through your signed-in ChatGPT account; the captured responses remain provisional.
+
+The model selector's exact labels and available choices depend on account, plan and rollout. ETERNAL does not choose a model on your behalf and cannot guarantee that a selected model remains selected in every new ChatGPT conversation.
 
 ## Quality before execution
 
@@ -68,13 +87,13 @@ ETERNAL must not diagnose a person, prescribe, recommend an unvalidated treatmen
 
 ## Local installation
 
-Requires Python 3.10+ and Windows PowerShell. Core services use the Python standard library; psutil supports system inventory and Playwright supports the dedicated Edge browser.
+Requires Python 3.10+ and Windows PowerShell. Core services use the Python standard library; psutil supports system inventory, Playwright supports the dedicated Edge browser, and pypdf provides PDF text extraction.
 
 1. Open PowerShell in this directory.
 2. Run: powershell -ExecutionPolicy Bypass -File .\Start-ETERNAL.ps1
 3. Open http://127.0.0.1:8765.
 
-For browser control, open **Computer Lab → Launch ETERNAL browser**. Sign into ChatGPT manually in that separate Edge profile. Do not give ETERNAL passwords or one-time codes.
+For browser control, open **Computer & browser lab → Launch ETERNAL browser**. Sign into ChatGPT manually in that separate Edge profile. Do not give ETERNAL passwords or one-time codes.
 
 To enable bounded ChatGPT research, select the intended model in the visible ChatGPT page and explicitly enable **Research autopilot** in Computer Lab. It can process no more than three prompts per day by default. The answers remain provisional knowledge and are never automatically promoted to verified facts or skills. It consumes the user's ChatGPT usage allowance. Autopilot is currently disabled because the dedicated browser profile is signed out.
 
