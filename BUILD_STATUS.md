@@ -42,3 +42,15 @@ MATRAX-THINKPAD is online through Shellway, but its Shellway app is version 0.8.
 ## Puzzle #71 guardrail
 
 Puzzle #71 remains UNSOLVED. The known research record lists 81 solved scalar observations and 96 public-key-only observations. No recovery may be declared without exact independent replay against the full relevant evidence and target validation.
+## Cognitive kernel added — 4 December 2026 continuation
+
+- Added cognitive_kernel.py with problem framing, constraints, five-angle reasoning, hypothesis falsification, adversarial review, metacognitive checks, information-gain experiment selection, adaptive persistence, skill verification and computer-use safety rules.
+- Integrated the cognitive charter into research and chat prompts in eternal.py.
+- Added COGNITIVE_ARCHITECTURE.md, COMPUTER_CONTROL_POLICY.md and tests/test_cognitive_kernel.py.
+- Updated the dashboard System & Settings panel to show the cognitive features.
+- Unit tests have been authored but have NOT been run because the Shellway command runner is blocked by the installed 0.8.7 version.
+
+## Pages status
+
+- Pages was confirmed built after the initial deployment.
+- Some intermediate commits then reported generic legacy Pages build errors. Added a .nojekyll marker and queued a fresh build. At last check, the newest build was still marked building; recheck before claiming the updated dashboard is live.
