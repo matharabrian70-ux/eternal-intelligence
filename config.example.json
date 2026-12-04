@@ -1,0 +1,10 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "worker_interval_minutes": 60,
+  "max_feed_items_per_topic": 6,
+  "max_feed_bytes": 1500000,
+  "archive_dir": "C:/Users/<WINDOWS_USER>/OneDrive/ETERNAL_MEMORY",
+  "archive_interval_hours": 6,
+  "start_worker": true
+}
