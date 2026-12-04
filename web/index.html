@@ -721,6 +721,7 @@ function renderAttachmentChips(){
 function removeAttachment(i){currentAttachments.splice(i,1);renderAttachmentChips();}
 async function uploadSelectedFiles(event){
  const files=Array.from(event.target.files||[]);event.target.value="";
+ if(!connected){$("attachmentStatus").textContent="File uploads require the local ETERNAL engine. Open http://127.0.0.1:8765 on your laptop; the public GitHub Pages site is a static preview.";alert("File attachments are available in your local ETERNAL dashboard, not the public static preview.");return;}
  if(files.length+currentAttachments.length>6){alert("A conversation can include up to 6 attachments.");return;}
  for(const file of files){
   if(file.size>5*1024*1024){alert(file.name+" is larger than the 5 MB per-file limit.");continue;}
