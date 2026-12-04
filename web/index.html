@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project ETERNAL — Personal Intelligence</title>
+<meta name="description" content="A local-first personal research, memory, skills and Puzzle 71 intelligence workspace.">
+<style>
+:root{--bg:#0b0d12;--panel:#121620;--panel2:#171d29;--line:#252d3c;--muted:#8b96aa;--text:#edf1f7;--accent:#9d8cff;--accent2:#6de0bb;--warn:#f3c969;--danger:#ff7f8b;--blue:#79b8ff;--shadow:0 18px 50px #0005}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer}
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.sidebar{background:#0e1118;border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px 18px;border-bottom:1px solid var(--line)}
+.brandmark{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#9c8aff,#5fd7b1);display:grid;place-items:center;color:#0d1118;font-weight:900;font-size:19px}
+.brand strong{display:block;letter-spacing:.12em;font-size:13px}.brand small{color:var(--muted);font-size:10px;letter-spacing:.14em}
+.newchat{width:100%;background:#1b2130;border:1px solid #333d51;border-radius:10px;color:var(--text);padding:11px 12px;text-align:left}
+.navlabel{color:#68758b;font-size:10px;letter-spacing:.16em;font-weight:700;padding:0 10px}
+nav{display:grid;gap:4px}nav button{border:0;background:transparent;color:#aeb8c9;border-radius:9px;padding:10px 11px;text-align:left;display:flex;align-items:center;gap:10px}
+nav button.active,nav button:hover{background:#1a2030;color:#fff}nav .ico{width:18px;text-align:center;color:#a89aff}
+.sidebottom{margin-top:auto;border-top:1px solid var(--line);padding:14px 8px 0;color:var(--muted);font-size:11px}
+.sidebottom strong{color:#cbd4e2;display:block;margin-bottom:4px}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 26px;position:sticky;top:0;background:#0b0d12ed;backdrop-filter:blur(12px);z-index:5}
+.page-title{font-size:15px;font-weight:650}.topright{display:flex;align-items:center;gap:12px}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#121722;border-radius:999px;padding:6px 10px;color:#b8c2d2;font-size:11px}
+.dot{width:7px;height:7px;border-radius:50%;background:#8993a4}.dot.on{background:var(--accent2);box-shadow:0 0 12px #6de0bb77}
+.content{width:min(1440px,100%);padding:28px;margin:0 auto}
+.hero{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:22px}
+.eyebrow{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent2);font-weight:700}
+h1{font-size:27px;line-height:1.15;margin:7px 0 8px;letter-spacing:-.04em}
+.sub{color:var(--muted);max-width:740px;margin:0}
+.hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid #353e51;background:#1a2030;color:#eef2f8;border-radius:9px;padding:9px 13px;font-size:12px;font-weight:650}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#11121a}
+.btn.green{background:#1d403a;border-color:#2b6b5a;color:#a7f3d7}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:20px 0}
+.metric,.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}
+.metric{padding:15px 16px}.metric .label{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}.metric .value{font-size:25px;font-weight:750;margin-top:4px;letter-spacing:-.04em}.metric .hint{color:#7e8ba1;font-size:10px;margin-top:2px}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}.card{padding:18px;margin-bottom:14px}.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.cardhead h2{font-size:14px;margin:0}.muted{color:var(--muted)}.tiny{font-size:11px}.divider{border-top:1px solid var(--line);margin:14px 0}
+.tag{display:inline-block;padding:3px 7px;border-radius:6px;background:#242b3b;color:#b8c6dc;font-size:10px;margin:2px 4px 2px 0}.tag.good{background:#173a32;color:#8ae5c5}.tag.warn{background:#47391e;color:#f2d28a}.tag.red{background:#45252d;color:#ffb2bd}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #222a38}.row:first-child{border-top:0}.rowtitle{font-weight:600;font-size:12px}.rowdesc{font-size:11px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.bar{height:6px;background:#272e3d;border-radius:9px;overflow:hidden;margin-top:9px}.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0}
+.chatlayout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.chatpanel{display:flex;flex-direction:column;min-height:650px}.chatmessages{flex:1;min-height:350px;max-height:55vh;overflow:auto;padding:10px 4px}
+.msg{padding:12px 14px;border-radius:12px;margin-bottom:10px;max-width:95%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{background:#222a3b;margin-left:auto;border:1px solid #36445d}.msg.assistant{background:#151c28;border:1px solid #283345}.msg .role{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--accent2);margin-bottom:5px}
+.compose{border:1px solid #343e51;background:#0f141e;border-radius:13px;padding:10px}
+textarea,input,select{background:#0f141d;color:var(--text);border:1px solid #30394b;border-radius:8px;padding:10px;width:100%;outline:none}
+textarea:focus,input:focus,select:focus{border-color:#8b7bdf}
+textarea{resize:vertical;min-height:92px}.composefoot{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px}
+.promptbox{background:#0d121b;border:1px solid #2e384a;border-radius:10px;padding:12px;margin-top:10px}
+.prompttext{white-space:pre-wrap;max-height:370px;overflow:auto;font:11px/1.55 ui-monospace,Consolas,monospace;color:#bfcbe0}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{margin:10px 0}.field label{display:block;color:var(--muted);font-size:10px;margin:0 0 5px;letter-spacing:.06em}
+.empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed #30394a;border-radius:10px}
+.list{display:grid;gap:8px}.item{padding:12px;border:1px solid var(--line);background:#111722;border-radius:10px}.item h3{font-size:12px;margin:0 0 5px}.item p{font-size:11px;color:var(--muted);margin:0 0 7px;overflow-wrap:anywhere}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top}th{color:#8e9aaf;font-size:10px;text-transform:uppercase;letter-spacing:.09em}
+.notice{border:1px solid #564826;background:#2a2417;color:#ecd59a;border-radius:10px;padding:11px 13px;font-size:11px;margin:10px 0}
+.notice.blue{border-color:#314c70;background:#141f2d;color:#bbd8fb}
+.notice.red{border-color:#66333c;background:#27171c;color:#f3b2bc}
+.section{display:none}.section.active{display:block}
+.footer{padding:20px 26px;color:#667187;font-size:10px;text-align:center;border-top:1px solid var(--line);margin-top:auto}
+@media(max-width:1050px){.metrics{grid-template-columns:repeat(3,1fr)}.chatlayout{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
+@media(max-width:700px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:8;padding:9px 10px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:2px 5px 8px;border-bottom:0}.brandmark{width:30px;height:30px}.sidebar .newchat,.navlabel,.sidebottom{display:none}nav{display:flex;overflow:auto;gap:3px}nav button{white-space:nowrap;padding:8px 9px;font-size:11px}.topbar{height:54px;padding:0 14px}.content{padding:18px 13px}.hero{display:block}.hero-actions{margin-top:14px}.metrics{grid-template-columns:repeat(2,1fr)}.metric:last-child{grid-column:span 2}.formgrid{grid-template-columns:1fr}.chatpanel{min-height:550px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brandmark">E</div><div><strong>ETERNAL</strong><small>PERSONAL INTELLIGENCE</small></div></div>
+  <button class="newchat" onclick="newChat()">＋ &nbsp; New conversation</button>
+  <div class="navlabel">WORKSPACE</div>
+  <nav id="nav">
+    <button class="active" data-view="overview"><span class="ico">◈</span> Overview</button>
+    <button data-view="chat"><span class="ico">◌</span> Intelligence chat</button>
+    <button data-view="learning"><span class="ico">⌁</span> Learning & research</button>
+    <button data-view="skills"><span class="ico">✳</span> Skill library</button>
+    <button data-view="experiments"><span class="ico">⌘</span> Experiments</button>
+    <button data-view="p71"><span class="ico">◎</span> Puzzle #71 lab</button>
+    <button data-view="memory"><span class="ico">▤</span> Memory vault</button>
+    <button data-view="activity"><span class="ico">◷</span> Activity log</button>
+    <button data-view="settings"><span class="ico">⚙</span> System & settings</button>
+  </nav>
+  <div class="sidebottom"><strong>LOCAL-FIRST CONTROLLER</strong><span id="sideStatus">Waiting for local engine…</span><br><br>Research is retained as evidence, not silently promoted to fact.</div>
+</aside>
+<main class="main">
+  <header class="topbar"><div class="page-title" id="pageTitle">Overview</div><div class="topright"><span class="pill"><span class="dot" id="statusDot"></span><span id="connectionLabel">Connecting…</span></span><span class="pill">v0.1 prototype</span></div></header>
+  <div class="content">
+    <section class="section active" id="view-overview">
+      <div class="hero">
+        <div><div class="eyebrow">Personal research & execution environment</div><h1>Build knowledge. Test ideas. Keep evidence.</h1><p class="sub">ETERNAL is the persistent control layer around your reasoning tools: memory, research queues, skill verification, experiments and a dedicated Puzzle #71 workspace.</p></div>
+        <div class="hero-actions"><button class="btn primary" onclick="showView('chat')">Open intelligence chat</button><button class="btn" onclick="runCycle()">Run research cycle</button></div>
+      </div>
+      <div class="notice blue" id="bridgeNotice">GPT-6 bridge: this prototype does not call OpenAI APIs. It prepares a research-grade prompt for ChatGPT; you submit it through your signed-in ChatGPT session and paste the response back to retain it.</div>
+      <div class="metrics">
+        <div class="metric"><div class="label">Sources discovered</div><div class="value" id="mSources">—</div><div class="hint">Research leads, not validated facts</div></div>
+        <div class="metric"><div class="label">Knowledge notes</div><div class="value" id="mKnowledge">—</div><div class="hint" id="mKnowledgeHint">Stored learning</div></div>
+        <div class="metric"><div class="label">Verified skills</div><div class="value" id="mSkills">—</div><div class="hint">Must have test evidence</div></div>
+        <div class="metric"><div class="label">Experiments</div><div class="value" id="mExperiments">—</div><div class="hint">Planned and evaluated</div></div>
+        <div class="metric"><div class="label">Open research tasks</div><div class="value" id="mTasks">—</div><div class="hint">Prioritized backlog</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="cardhead"><h2>Research priorities</h2><span class="tag good">Persistent queue</span></div><div id="priorityList" class="list"><div class="empty">Connect the local engine to load research topics.</div></div></div>
+        <div class="card"><div class="cardhead"><h2>Long-term progress</h2><span class="tag">Evidence-based</span></div>
+          <div class="row"><div><div class="rowtitle">Research leads captured</div><div class="rowdesc">Items awaiting source analysis</div></div><strong id="progressSources">0</strong></div>
+          <div class="row"><div><div class="rowtitle">Knowledge verified</div><div class="rowdesc">Requires sources and verification notes</div></div><strong id="progressVerified">0</strong></div>
+          <div class="row"><div><div class="rowtitle">Skills independently tested</div><div class="rowdesc">No skill is marked verified by reading alone</div></div><strong id="progressSkills">0</strong></div>
+          <div class="row"><div><div class="rowtitle">Last discovery cycle</div><div class="rowdesc" id="lastCycle">Not yet run</div></div></div>
+          <p class="tiny muted">There is no meaningful percentage for “learning everything.” The dashboard reports actual stored, tested and verified outputs instead.</p>
+        </div>
+      </div>
+      <div class="card"><div class="cardhead"><h2>Latest activity</h2><button class="btn" onclick="showView('activity')">View all</button></div><div id="recentActivity" class="list"><div class="empty">No activity yet.</div></div></div>
+    </section>
+
+    <section class="section" id="view-chat">
+      <div class="hero"><div><div class="eyebrow">Reasoning interface</div><h1>Intelligence workspace</h1><p class="sub">Describe a problem. ETERNAL builds a multi-angle plan and a structured GPT-6 prompt, then retains the exchange in its local memory.</p></div></div>
+      <div class="chatlayout">
+        <div class="card chatpanel">
+          <div class="cardhead"><h2>Conversation</h2><span class="tag" id="chatTag">New session</span></div>
+          <div class="chatmessages" id="messages"><div class="empty">Start with a problem, hypothesis, question or commercial opportunity.</div></div>
+          <div class="compose"><textarea id="chatInput" placeholder="What should we investigate or build? Describe the problem and what success looks like…"></textarea>
+            <div class="composefoot"><span class="tiny muted">Local conversation history · GPT-6 prompt bridge</span><button class="btn primary" onclick="sendChat()">Prepare reasoning prompt ↗</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="cardhead"><h2>GPT-6 bridge</h2><span class="tag warn">No API key</span></div>
+          <p class="tiny muted">The local engine cannot access GPT-6 weights directly. Copy the prepared prompt into your signed-in ChatGPT session.</p>
+          <div class="promptbox"><div class="prompttext" id="promptText">Your structured reasoning prompt will appear here.</div></div>
+          <div class="hero-actions" style="margin-top:10px"><button class="btn primary" id="copyPrompt" onclick="copyPrompt()" disabled>Copy prompt</button><button class="btn" onclick="window.open('https://chatgpt.com/','_blank','noopener')">Open ChatGPT ↗</button></div>
+          <div class="divider"></div>
+          <label class="tiny muted" for="gptReply">Paste GPT-6's answer here to save it in ETERNAL:</label>
+          <textarea id="gptReply" placeholder="Paste the response from ChatGPT…" style="min-height:130px;margin-top:6px"></textarea>
+          <button class="btn green" style="margin-top:8px;width:100%" onclick="importReply()">Save response to memory</button>
+          <p class="tiny muted" id="bridgeStatus" style="margin-top:8px">No response imported yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="view-learning">
+      <div class="hero"><div><div class="eyebrow">Continuous discovery</div><h1>Learning & research</h1><p class="sub">The background worker checks selected research topics through RSS discovery feeds. It stores source metadata and prepares analysis prompts; it does not pretend that an article was understood before review.</p></div><button class="btn primary" onclick="runCycle()">Run discovery cycle</button></div>
+      <div class="notice">RSS discovery is a lead-generation layer, not a full-web crawler. Source quality, publication dates and primary evidence must be checked before a claim becomes knowledge.</div>
+      <div class="grid2">
+        <div class="card"><div class="cardhead"><h2>Active learning topics</h2><span class="tag good">Watchlist</span></div><div id="topicList" class="list"></div>
+          <div class="divider"></div><h3 style="font-size:12px">Add a learning topic</h3>
+          <div class="field"><label>TOPIC</label><input id="topicName" placeholder="e.g. Formal methods for cryptographic analysis"></div>
+          <div class="field"><label>RESEARCH DESCRIPTION</label><textarea id="topicDesc" placeholder="What should the worker monitor and why?"></textarea></div>
+          <button class="btn primary" onclick="addTopic()">Add to watchlist</button>
+        </div>
+        <div class="card"><div class="cardhead"><h2>Research leads</h2><span class="tag" id="sourceCount">0</span></div><div id="sourceList" class="list"></div></div>
+      </div>
+      <div class="card"><div class="cardhead"><h2>GPT-6 analysis prompts</h2><span class="tag warn">Awaiting review</span></div><div id="researchPrompts" class="list"></div></div>
+    </section>
+
+    <section class="section" id="view-skills">
+      <div class="hero"><div><div class="eyebrow">Capability ledger</div><h1>Skill library</h1><p class="sub">A skill is a repeatable procedure with a test, evidence and known limits—not merely a topic the system has read about.</p></div></div>
+      <div class="grid2">
+        <div class="card"><div class="cardhead"><h2>Registered skills</h2></div><div id="skillList" class="list"></div></div>
+        <div class="card"><div class="cardhead"><h2>Register a skill</h2><span class="tag">Test first</span></div>
+          <div class="field"><label>SKILL NAME</label><input id="skillName" placeholder="e.g. Python test-driven debugging"></div>
+          <div class="field"><label>DOMAIN</label><input id="skillDomain" placeholder="Software engineering"></div>
+          <div class="field"><label>WHAT IT CAN DO</label><textarea id="skillDesc" placeholder="Describe the repeatable procedure and its scope"></textarea></div>
+          <div class="field"><label>TEST EVIDENCE</label><textarea id="skillEvidence" placeholder="Link to test, command, outcome, reproducibility evidence"></textarea></div>
+          <label class="tiny"><input type="checkbox" id="skillPassed" style="width:auto"> I have independently run and passed the stated test.</label><br><br>
+          <button class="btn primary" onclick="saveSkill()">Save skill</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="view-experiments">
+      <div class="hero"><div><div class="eyebrow">Scientific method</div><h1>Experiments & hypotheses</h1><p class="sub">The system must distinguish an idea from a result. Every promising lead should have an experiment that can support or falsify it.</p></div></div>
+      <div class="grid2">
+        <div class="card"><div class="cardhead"><h2>Experiment ledger</h2></div><div id="experimentList" class="list"></div></div>
+        <div class="card"><div class="cardhead"><h2>Record an experiment</h2></div>
+          <div class="field"><label>TITLE</label><input id="expTitle" placeholder="Experiment name"></div>
+          <div class="field"><label>HYPOTHESIS</label><textarea id="expHypothesis" placeholder="What do we believe, and why?"></textarea></div>
+          <div class="field"><label>METHOD / EXACT TEST</label><textarea id="expMethod" placeholder="Inputs, procedure, expected result"></textarea></div>
+          <div class="field"><label>RESULT / EVIDENCE</label><textarea id="expResult" placeholder="Observed output and evidence"></textarea></div>
+          <div class="field"><label>OUTCOME</label><select id="expOutcome"><option>planned</option><option>running</option><option>supported</option><option>refuted</option><option>inconclusive</option><option>failed</option></select></div>
+          <div class="field"><label>EVIDENCE REFERENCE</label><input id="expEvidence" placeholder="File path, report, commit or source URL"></div>
+          <button class="btn primary" onclick="saveExperiment()">Save experiment</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="view-p71">
+      <div class="hero"><div><div class="eyebrow">Priority research laboratory</div><h1>Bitcoin Puzzle #71</h1><p class="sub">A dedicated evidence-first research space. The agent's job is to find better explanations and test them—not to brute-force the key or manufacture a recovery claim.</p></div><span class="tag red">UNSOLVED</span></div>
+      <div class="notice red"><strong>Validation gate:</strong> No candidate is a recovery unless it passes exact independent replay against the complete relevant evidence and the Puzzle #71 target. A promising hypothesis is not a solution.</div>
+      <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
+        <div class="metric"><div class="label">Solved scalar observations</div><div class="value">81</div><div class="hint">Existing project dataset</div></div>
+        <div class="metric"><div class="label">Public-key-only points</div><div class="value">96</div><div class="hint">Must be satisfied independently</div></div>
+        <div class="metric"><div class="label">Recovery status</div><div class="value" style="font-size:19px;color:var(--danger)">UNSOLVED</div><div class="hint">No verified target scalar</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="cardhead"><h2>Research rules</h2></div><div class="list" id="p71Rules"></div></div>
+        <div class="card"><div class="cardhead"><h2>Research prompt</h2></div><p class="tiny muted">Ask GPT-6 to design a multi-angle attack plan while preserving all existing branches.</p><button class="btn primary" onclick="prepareP71Prompt()">Prepare P71 research prompt</button><div class="divider"></div><div id="p71PromptState" class="tiny muted">The prompt will appear in the Intelligence Chat bridge.</div></div>
+      </div>
+      <div class="card"><div class="cardhead"><h2>Existing local evidence workspace</h2><span class="tag">Preserve, do not overwrite</span></div><p class="tiny muted">Known recent checkpoint on this computer:</p><code style="color:#bed0ef;font-size:11px;overflow-wrap:anywhere">C:\Users\USER\Downloads\P71_STAGE24_BIDIRECTIONAL_PIVOT_RECOVERY_20261203</code><p class="tiny muted">This first version records the reference only; it does not ingest, modify or execute existing Puzzle #71 scripts.</p></div>
+    </section>
+
+    <section class="section" id="view-memory">
+      <div class="hero"><div><div class="eyebrow">Persistent memory</div><h1>Memory vault</h1><p class="sub">Local SQLite is the active memory store. OneDrive receives periodic compressed snapshots so the laptop does not need to keep every archive locally.</p></div><button class="btn primary" onclick="exportMemory()">Export to OneDrive</button></div>
+      <div class="notice blue">The live database is kept on the laptop to avoid OneDrive sync conflicts. Only timestamped, closed archive snapshots are copied to the OneDrive sync folder.</div>
+      <div class="grid2">
+        <div class="card"><div class="cardhead"><h2>Stored knowledge</h2><span class="tag">Claim ledger</span></div><div id="knowledgeList" class="list"></div></div>
+        <div class="card"><div class="cardhead"><h2>Save a knowledge note</h2></div>
+          <div class="field"><label>TITLE</label><input id="knowledgeTitle" placeholder="Knowledge claim or method"></div>
+          <div class="field"><label>NOTE</label><textarea id="knowledgeContent" placeholder="What was learned? Include assumptions and limits."></textarea></div>
+          <div class="field"><label>SOURCE REFERENCES (one URL per line)</label><textarea id="knowledgeRefs" placeholder="https://..."></textarea></div>
+          <div class="field"><label>VERIFICATION</label><select id="knowledgeStatus"><option value="proposed">Proposed</option><option value="tested">Tested</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></div>
+          <div class="field"><label>VERIFICATION NOTES</label><textarea id="knowledgeVerify" placeholder="What test or independent evidence supports the status?"></textarea></div>
+          <button class="btn primary" onclick="saveKnowledge()">Save knowledge</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="view-activity">
+      <div class="hero"><div><div class="eyebrow">Audit trail</div><h1>Activity log</h1><p class="sub">A traceable record of what the engine did, what it did not do, and why.</p></div><button class="btn" onclick="loadAll()">Refresh</button></div>
+      <div class="card"><div id="activityList" class="list"></div></div>
+    </section>
+
+    <section class="section" id="view-settings">
+      <div class="hero"><div><div class="eyebrow">Runtime boundaries</div><h1>System & settings</h1><p class="sub">The local engine is deliberately conservative: user-space, localhost-only, low-frequency research cycles and explicit evidence checks.</p></div></div>
+      <div class="grid2">
+        <div class="card"><div class="cardhead"><h2>Current architecture</h2></div>
+          <div class="row"><div><div class="rowtitle">Critical-thinking kernel</div><div class="rowdesc">Problem framing, five-angle planning, hypothesis falsification, red-team review, information-gain experiments and metacognitive checks</div></div><span class="tag good">Integrated in prompts</span></div>
+          <div class="row"><div><div class="rowtitle">Persistence and attention</div><div class="rowdesc">Priority-based leads, preserved branches, failure classification and adaptive retries</div></div><span class="tag good">Design defined</span></div>
+          <div class="row"><div><div class="rowtitle">Skill acquisition standard</div><div class="rowdesc">Reading is not a skill: implementation, repeatable tests and retained evidence are required</div></div><span class="tag good">Verification gate</span></div>
+          <div class="row"><div><div class="rowtitle">Reasoning engine</div><div class="rowdesc">GPT-6 through signed-in ChatGPT website prompt bridge</div></div><span class="tag warn">Manual bridge</span></div>
+          <div class="row"><div><div class="rowtitle">Local controller</div><div class="rowdesc">Python standard library · Windows user account</div></div><span class="tag good">Local</span></div>
+          <div class="row"><div><div class="rowtitle">Active memory</div><div class="rowdesc">SQLite under projects\ETERNAL\data</div></div><span class="tag good">Local</span></div>
+          <div class="row"><div><div class="rowtitle">Archive memory</div><div class="rowdesc">OneDrive\ETERNAL_MEMORY snapshots</div></div><span class="tag">Sync folder</span></div>
+          <div class="row"><div><div class="rowtitle">Browser / laptop control</div><div class="rowdesc">Not enabled in this version; separate permissioned adapters required</div></div><span class="tag warn">Pending</span></div>
+          <div class="row"><div><div class="rowtitle">Self-modification / admin access</div><div class="rowdesc">Disabled. Changes require explicit approval and tests.</div></div><span class="tag good">Protected</span></div>
+        </div>
+        <div class="card"><div class="cardhead"><h2>Honest capability boundaries</h2></div>
+          <p class="tiny muted">ETERNAL is not conscious, cannot learn everything on the internet, and cannot perform millions of independent tasks per second on this laptop. It uses a bounded queue and scheduled research checks so normal work remains responsive.</p>
+          <p class="tiny muted">It is not a replacement GPT-6 model. It is a local memory, planning, evidence and tool-control layer. GPT-6 reasoning is currently accessed by copy/paste in ChatGPT—not by an API.</p>
+          <p class="tiny muted">No other process, startup task, installed tool, repository or file has been stopped or deleted by this prototype. Inventory and backup must come before removal.</p>
+          <button class="btn" onclick="exportMemory()">Create memory snapshot</button>
+        </div>
+      </div>
+      <div class="card"><div class="cardhead"><h2>Start-up installation</h2><span class="tag warn">Not installed automatically</span></div><p class="tiny muted">After local tests pass, run <code>Install-ETERNAL-Startup.ps1</code> to register only this project's user-level logon task. No administrator terminal is required.</p></div>
+    </section>
+  </div>
+  <footer class="footer">PROJECT ETERNAL · Local-first · Evidence-led · Human-authorized control</footer>
+</main>
+</div>
+<script>
+let connected=false, statusData=null, dataSet=null, currentChat=null, currentPromptId=null, currentPrompt="";
+const $=id=>document.getElementById(id);
+const viewNames={overview:"Overview",chat:"Intelligence chat",learning:"Learning & research",skills:"Skill library",experiments:"Experiments",p71:"Puzzle #71 lab",memory:"Memory vault",activity:"Activity log",settings:"System & settings"};
+function showView(name){document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));$("view-"+name).classList.add("active");document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));$("pageTitle").textContent=viewNames[name]||name;window.scrollTo(0,0);}
+$("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(b)showView(b.dataset.view)});
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||"Request failed");return j;}
+function fmt(s){if(!s||s==="never")return "Not yet run";try{return new Date(s).toLocaleString()}catch{return s}}
+function renderList(el,items,empty){if(!items||!items.length){$(el).innerHTML='<div class="empty">'+esc(empty)+'</div>';return;}$(el).innerHTML=items.map(x=>'<div class="item"><h3>'+esc(x.title||x.name||x.topic||"Untitled")+'</h3><p>'+esc(x.detail||x.description||x.excerpt||x.content||x.hypothesis||"")+'</p><span class="tag">'+esc(x.status||x.review_status||x.priority||x.kind||"record")+'</span>'+(x.url?'<a class="tiny" style="margin-left:8px;color:#9cbbff" href="'+esc(x.url)+'" target="_blank" rel="noopener">Open source ↗</a>':"")+'</div>').join("");}
+async function loadAll(){
+ try{
+  const [s,d]=await Promise.all([api("/api/status"),api("/api/data")]);connected=true;statusData=s;dataSet=d;
+  $("statusDot").classList.add("on");$("connectionLabel").textContent="Local engine online";$("sideStatus").textContent="Connected · "+s.version;
+  $("mSources").textContent=s.counts.sources;$("mKnowledge").textContent=s.counts.knowledge;$("mKnowledgeHint").textContent=s.counts.verified_knowledge+" independently verified";
+  $("mSkills").textContent=s.counts.verified_skills;$("mExperiments").textContent=s.counts.experiments;$("mTasks").textContent=s.counts.open_tasks;
+  $("progressSources").textContent=s.counts.sources;$("progressVerified").textContent=s.counts.verified_knowledge;$("progressSkills").textContent=s.counts.verified_skills;$("lastCycle").textContent=fmt(s.last_worker_cycle);
+  $("priorityList").innerHTML=d.topics.filter(t=>t.active).map(t=>'<div class="row"><div><div class="rowtitle">'+esc(t.name)+'</div><div class="rowdesc">'+esc(t.description)+'</div></div><span class="tag">'+esc(t.priority)+'</span></div>').join("")||'<div class="empty">No active topics.</div>';
+  renderList("recentActivity",s.recent_events.map(e=>({title:e.title,detail:e.detail,status:e.category})), "No activity yet.");
+  renderList("topicList",d.topics.map(t=>({title:t.name,detail:t.description,status:t.priority})), "No learning topics.");
+  renderList("sourceList",d.sources.map(s=>({title:s.title,detail:(s.publisher+" · "+s.published_at+" · "+s.excerpt).trim(),status:s.review_status,url:s.url})), "No research leads yet.");
+  $("sourceCount").textContent=d.sources.length;
+  renderList("researchPrompts",d.prompts.filter(p=>p.kind==="research"),"No analysis prompts yet.");
+  renderList("skillList",d.skills.map(x=>({title:x.name,detail:x.description+" · "+x.test_evidence,status:x.status})), "No skills registered yet.");
+  renderList("experimentList",d.experiments.map(x=>({title:x.title,detail:x.hypothesis+" · "+x.result,status:x.outcome})), "No experiments recorded.");
+  renderList("knowledgeList",d.knowledge.map(x=>({title:x.title,detail:x.content+" · "+x.verification_notes,status:x.verification_status})), "No knowledge notes saved.");
+  renderList("activityList",s.recent_events.map(x=>({title:x.title,detail:x.created_at+" · "+x.detail,status:x.category})), "No activity yet.");
+  $("p71Rules").innerHTML=["Puzzle #71 remains unsolved until a candidate passes exact target validation.","Preserve every independent generator hypothesis and historical branch.","Replay all 81 solved scalar observations exactly.","Satisfy all 96 public-key-only observations independently.","Use creator-linked evidence as the current research boundary.","Keep failed models, commands, logs and negative results in the audit trail."].map(x=>'<div class="row"><span class="tiny">'+esc(x)+'</span><span class="tag good">Rule</span></div>').join("");
+ }catch(e){connected=false;$("statusDot").classList.remove("on");$("connectionLabel").textContent="Static preview";$("sideStatus").textContent="Local engine not reachable";$("bridgeNotice").textContent="This is the GitHub-hosted static dashboard preview. Start the local Python controller on your laptop to enable persistent chat, memory, tasks and research.";}
+}
+function addMessage(role,text){const wrap=$("messages");if(wrap.querySelector(".empty"))wrap.innerHTML="";const d=document.createElement("div");d.className="msg "+(role==="user"?"user":"assistant");d.innerHTML='<div class="role">'+(role==="user"?"You":"ETERNAL / prompt bridge")+'</div>'+esc(text);wrap.appendChild(d);wrap.scrollTop=wrap.scrollHeight;}
+async function sendChat(){const text=$("chatInput").value.trim();if(!text)return;if(!connected){alert("Start the local engine first. The GitHub Pages site is a static preview.");return;}try{addMessage("user",text);$("chatInput").value="";const r=await api("/api/chat",{message:text,chat_id:currentChat});currentChat=r.chat_id;currentPrompt=r.prompt;currentPromptId=r.prompt_id;$("chatTag").textContent="Session "+currentChat;$("promptText").textContent=currentPrompt;$("copyPrompt").disabled=false;$("bridgeStatus").textContent="Prompt "+currentPromptId+" is ready. Copy it to ChatGPT.";addMessage("assistant","I have prepared a structured GPT-6 prompt with a multi-angle plan, evidence requirements, adversarial checks and a next-experiment request. I have not called GPT-6 automatically.");}catch(e){alert(e.message);}}
+function newChat(){currentChat=null;currentPromptId=null;currentPrompt="";$("chatTag").textContent="New session";$("messages").innerHTML='<div class="empty">Start with a problem, hypothesis, question or commercial opportunity.</div>';$("promptText").textContent="Your structured reasoning prompt will appear here.";$("copyPrompt").disabled=true;$("gptReply").value="";showView("chat");}
+async function copyPrompt(){if(!currentPrompt)return;await navigator.clipboard.writeText(currentPrompt);if(currentPromptId)api("/api/prompts/mark-used",{id:currentPromptId}).catch(()=>{});$("bridgeStatus").textContent="Prompt copied. Open ChatGPT, paste it, then return and paste the answer below.";}
+async function importReply(){if(!currentChat){alert("Start a conversation first.");return;}const response=$("gptReply").value.trim();if(!response){alert("Paste the GPT-6 response first.");return;}try{await api("/api/import-response",{chat_id:currentChat,response});addMessage("assistant",response);$("gptReply").value="";$("bridgeStatus").textContent="Response saved to local chat history. Promote durable facts to Memory Vault only after source and verification checks.";await loadAll();}catch(e){alert(e.message);}}
+async function runCycle(){if(!connected){alert("Start the local engine first.");return;}try{const r=await api("/api/tick",{});alert("Research cycle completed. New source leads: "+r.new_sources+" · Analysis prompts queued: "+r.prompts_created);await loadAll();showView("learning");}catch(e){alert(e.message);}}
+async function addTopic(){try{await api("/api/topics",{name:$("topicName").value,description:$("topicDesc").value,priority:"High"});$("topicName").value="";$("topicDesc").value="";await loadAll();}catch(e){alert(e.message);}}
+async function saveSkill(){try{const r=await api("/api/skills",{name:$("skillName").value,domain:$("skillDomain").value,description:$("skillDesc").value,test_evidence:$("skillEvidence").value,tests_passed:$("skillPassed").checked});alert("Skill saved as: "+r.status);await loadAll();}catch(e){alert(e.message);}}
+async function saveExperiment(){try{await api("/api/experiments",{title:$("expTitle").value,hypothesis:$("expHypothesis").value,method:$("expMethod").value,result:$("expResult").value,outcome:$("expOutcome").value,evidence:$("expEvidence").value});await loadAll();}catch(e){alert(e.message);}}
+async function saveKnowledge(){try{const refs=$("knowledgeRefs").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);const r=await api("/api/knowledge",{title:$("knowledgeTitle").value,content:$("knowledgeContent").value,source_refs:refs,verification_status:$("knowledgeStatus").value,verification_notes:$("knowledgeVerify").value});alert("Knowledge saved as: "+r.verification_status);await loadAll();}catch(e){alert(e.message);}}
+async function exportMemory(){if(!connected){alert("Start the local engine first.");return;}try{const r=await api("/api/export",{});alert("Memory archive written to OneDrive sync folder:\n"+r.archive);}catch(e){alert(e.message);}}
+async function prepareP71Prompt(){showView("chat");$("chatInput").value="Develop a fresh, mathematically rigorous, creator-evidence-bounded research strategy for Bitcoin Puzzle #71. Reassess the existing 81 solved scalar observations and 96 public-key-only observations from first principles. Identify untested structural relationships, alternative explanations and the single highest-information experiment. Preserve all historical branches. Do not use GPU brute force as a substitute for reasoning and do not claim recovery without exact independent full replay.";await sendChat();}
+loadAll();setInterval(loadAll,30000);
+</script>
+</body>
+</html>
