@@ -15,6 +15,15 @@ This repository hosts a static dashboard preview using GitHub Pages. It does not
 - Evidence-based skill registry and experiment ledger.
 - Dedicated Puzzle #71 validation workspace.
 
+## Cognitive capabilities
+
+The local controller includes a Cognitive Kernel prompt framework for problem framing,
+multi-angle reasoning, explicit hypotheses and falsifiers, adversarial review,
+metacognitive checks, information-gain-driven experiments, adaptive persistence and
+evidence-based skill acquisition. These are operational reasoning procedures, not a
+claim of consciousness or independent neural-network training. Unit tests are under
+tests/test_cognitive_kernel.py.
+
 ## Honest limitations
 
 This repository does not contain GPT-6 model weights and does not train a frontier model on the local laptop. The system is not conscious and does not read the entire internet. It cannot execute millions of independent tasks per second. It prepares prompts for ChatGPT but does not yet automate the ChatGPT browser session. The local worker performs bounded RSS discovery and stores source leads; it does not promote headlines into verified knowledge.
