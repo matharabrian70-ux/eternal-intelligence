@@ -26,6 +26,22 @@ class ResearchCatalogueTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     browser._validate_url(url)
 
+    def test_native_browser_route_guard_aborts_private_subresource(self):
+        class FakeRequest:
+            url = "http://127.0.0.1:8765/api/private"
+        class FakeRoute:
+            request = FakeRequest()
+            aborted = False
+            continued = False
+            def abort(self, reason=None):
+                self.aborted = True
+            def continue_(self):
+                self.continued = True
+        route = FakeRoute()
+        NativeBrowser()._guard_request(route)
+        self.assertTrue(route.aborted)
+        self.assertFalse(route.continued)
+
     def test_public_video_caption_xml_is_decoded(self):
         xml='<transcript><text start="0">Human &amp; animal biology</text><text start="2">Evidence first.</text></transcript>'
         self.assertEqual(parse_caption_xml(xml), "Human & animal biology Evidence first.")
